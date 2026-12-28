@@ -1,0 +1,135 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <link rel="icon" type="image/svg+xml" href="/images/logo-icon.svg">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,500;9..144,600;9..144,700&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="/css/styles.css">
+  <!-- SEO_HEAD -->
+</head>
+<body>
+  <header id="site-header"></header>
+
+  <main class="mx-auto max-w-5xl px-4 sm:px-6 lg:px-8 py-10 sm:py-14">
+    <div id="account-guest" class="hidden card-surface p-12 text-center">
+      <h1 class="font-display text-3xl font-semibold">Sign in to manage your account</h1>
+      <a href="/login?next=/account" class="btn-primary mt-5">Sign In</a>
+    </div>
+
+    <div id="account-app" class="hidden space-y-8">
+      <div class="card-surface p-6 sm:p-8 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4">
+        <div class="flex items-center gap-4">
+          <div id="acc-avatar" class="w-16 h-16 rounded-2xl text-white font-display text-2xl font-bold flex items-center justify-center shadow-soft">M</div>
+          <div>
+            <div class="flex items-center gap-2">
+              <h1 id="acc-name-head" class="font-display text-3xl font-semibold text-espresso dark:text-white">Profile</h1>
+              <span class="pill-badge bg-emerald-100 text-emerald-800 dark:bg-emerald-900/40 dark:text-emerald-300">Verified</span>
+            </div>
+            <p id="acc-email-head" class="text-sm text-umber mt-0.5"></p>
+          </div>
+        </div>
+        <div class="flex flex-wrap gap-2">
+          <a href="/orders" class="btn-secondary !py-2 !px-4 !text-xs">Orders</a>
+          <a href="/wishlist" class="btn-secondary !py-2 !px-4 !text-xs">Wishlist</a>
+          <a href="/reserve#my" class="btn-secondary !py-2 !px-4 !text-xs">Reservations</a>
+          <button type="button" onclick="window.Mochizza.logout()" class="rounded-full border border-rose-200 px-4 py-2 text-xs font-semibold text-rose-600 hover:bg-rose-50 dark:border-rose-800">Sign Out</button>
+        </div>
+      </div>
+
+      <div class="grid grid-cols-1 lg:grid-cols-12 gap-6">
+        <form id="profile-form" class="lg:col-span-7 card-surface p-6 space-y-4">
+          <h2 class="font-display text-2xl font-semibold text-espresso dark:text-white">Profile &amp; Delivery Address</h2>
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+            <input id="p-name" type="text" required placeholder="Full Name" class="input-field">
+            <input id="p-phone" type="tel" placeholder="Phone Number" class="input-field">
+          </div>
+          <input id="p-addr" type="text" placeholder="Street address, apartment" class="input-field">
+          <div class="grid grid-cols-2 gap-4">
+            <input id="p-city" type="text" placeholder="City" class="input-field">
+            <input id="p-zip" type="text" placeholder="ZIP / Postal" class="input-field">
+          </div>
+          <button type="submit" class="btn-primary">Save Profile</button>
+        </form>
+
+        <form id="pw-form" class="lg:col-span-5 card-surface p-6 space-y-4">
+          <h2 class="font-display text-2xl font-semibold text-espresso dark:text-white">Change Password</h2>
+          <input id="pw-curr" type="password" required placeholder="Current Password" class="input-field">
+          <input id="pw-new" type="password" required minlength="6" placeholder="New Password (6+ chars)" class="input-field">
+          <button type="submit" class="btn-secondary w-full">Update Password</button>
+        </form>
+      </div>
+    </div>
+  </main>
+
+  <footer id="site-footer"></footer>
+
+  <script src="/js/app.js"></script>
+  <script>
+    (function () {
+      const M = window.Mochizza;
+      function hydrate() {
+        const u = M.state.user;
+        if (!u) {
+          document.getElementById('account-guest').classList.remove('hidden');
+          return;
+        }
+        document.getElementById('account-app').classList.remove('hidden');
+        const av = document.getElementById('acc-avatar');
+        av.textContent = M.initials(u.name);
+        av.style.background = u.avatar_color || '#C2410C';
+        document.getElementById('acc-name-head').textContent = u.name;
+        document.getElementById('acc-email-head').textContent = u.email;
+        document.getElementById('p-name').value = u.name || '';
+        document.getElementById('p-phone').value = u.phone || '';
+        document.getElementById('p-addr').value = u.address || '';
+        document.getElementById('p-city').value = u.city || '';
+        document.getElementById('p-zip').value = u.zip || '';
+      }
+
+      document.getElementById('profile-form').addEventListener('submit', async (e) => {
+        e.preventDefault();
+        try {
+          const res = await M.api('/api/auth/profile', {
+            method: 'PUT',
+            body: {
+              name: document.getElementById('p-name').value.trim(),
+              phone: document.getElementById('p-phone').value.trim(),
+              address: document.getElementById('p-addr').value.trim(),
+              city: document.getElementById('p-city').value.trim(),
+              zip: document.getElementById('p-zip').value.trim()
+            }
+          });
+          M.state.user = res.user;
+          M.toast(res.message);
+          hydrate();
+        } catch (err) {
+          M.toast(err.message, 'error');
+        }
+      });
+
+      document.getElementById('pw-form').addEventListener('submit', async (e) => {
+        e.preventDefault();
+        try {
+          const res = await M.api('/api/auth/change-password', {
+            method: 'PUT',
+            body: {
+              currentPassword: document.getElementById('pw-curr').value,
+              newPassword: document.getElementById('pw-new').value
+            }
+          });
+          M.toast(res.message);
+          e.target.reset();
+        } catch (err) {
+          M.toast(err.message, 'error');
+        }
+      });
+
+      document.addEventListener('mochizza:ready', hydrate, { once: true });
+      if (M.state.initialized) hydrate();
+    })();
+  </script>
+</body>
+</html>

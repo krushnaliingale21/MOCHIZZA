@@ -1,0 +1,27 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" fill="none" role="img" aria-label="MOCHIZZA Emblem">
+  <defs>
+    <linearGradient id="mcz-bg" x1="0" y1="0" x2="64" y2="64" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#1B1714"/>
+      <stop offset="100%" stop-color="#2F221A"/>
+    </linearGradient>
+    <linearGradient id="mcz-gold" x1="16" y1="12" x2="48" y2="52" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#E7C278"/>
+      <stop offset="100%" stop-color="#C69749"/>
+    </linearGradient>
+    <linearGradient id="mcz-fire" x1="26" y1="10" x2="38" y2="28" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#EA580C"/>
+      <stop offset="100%" stop-color="#C2410C"/>
+    </linearGradient>
+  </defs>
+  <rect width="64" height="64" rx="16" fill="url(#mcz-bg)"/>
+  <rect x="3" y="3" width="58" height="58" rx="13.5" stroke="url(#mcz-gold)" stroke-opacity="0.45" stroke-width="1.2"/>
+  <!-- Brick oven arch / Pizza dome -->
+  <path d="M15 47V31C15 21.6112 22.6112 14 32 14C41.3888 14 49 21.6112 49 31V47" stroke="url(#mcz-gold)" stroke-width="2.6" stroke-linecap="round"/>
+  <!-- Stylized M monogram + pizza slice geometry -->
+  <path d="M21 44V29L32 39L43 29V44" stroke="#FAF7F2" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round"/>
+  <!-- Artisan mochi pearl & wood-fired flame jewel -->
+  <circle cx="32" cy="24" r="4.2" fill="url(#mcz-fire)"/>
+  <circle cx="30.6" cy="22.6" r="1.2" fill="#FFF7ED" fill-opacity="0.75"/>
+  <!-- Hearth base line -->
+  <path d="M14 49.5H50" stroke="url(#mcz-fire)" stroke-width="2.6" stroke-linecap="round"/>
+</svg>

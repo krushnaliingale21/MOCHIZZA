@@ -1,0 +1,64 @@
+{
+  "version": 2,
+  "buildCommand": "npm run build",
+  "outputDirectory": "public",
+  "functions": {
+    "api/index.js": {
+      "includeFiles": "public/**"
+    }
+  },
+  "rewrites": [
+    { "source": "/api/(.*)", "destination": "/api/index.js" },
+    { "source": "/sitemap.xml", "destination": "/api/index.js" },
+    { "source": "/robots.txt", "destination": "/api/index.js" },
+    { "source": "/indexnow.txt", "destination": "/api/index.js" },
+    { "source": "/menu/:slug", "destination": "/api/index.js" },
+    { "source": "/dish/:slug", "destination": "/api/index.js" },
+    { "source": "/track/:orderNumber", "destination": "/api/index.js" },
+    { "source": "/menu", "destination": "/api/index.js" },
+    { "source": "/reserve", "destination": "/api/index.js" },
+    { "source": "/offers", "destination": "/api/index.js" },
+    { "source": "/track", "destination": "/api/index.js" },
+    { "source": "/cart", "destination": "/api/index.js" },
+    { "source": "/checkout", "destination": "/api/index.js" },
+    { "source": "/wishlist", "destination": "/api/index.js" },
+    { "source": "/orders", "destination": "/api/index.js" },
+    { "source": "/account", "destination": "/api/index.js" },
+    { "source": "/reviews", "destination": "/api/index.js" },
+    { "source": "/about", "destination": "/api/index.js" },
+    { "source": "/login", "destination": "/api/index.js" },
+    { "source": "/register", "destination": "/api/index.js" },
+    { "source": "/verify-otp", "destination": "/api/index.js" },
+    { "source": "/forgot-password", "destination": "/api/index.js" },
+    { "source": "/admin", "destination": "/api/index.js" },
+    { "source": "/", "destination": "/api/index.js" }
+  ],
+  "headers": [
+    {
+      "source": "/(.*)",
+      "headers": [
+        { "key": "X-Content-Type-Options", "value": "nosniff" },
+        { "key": "X-Frame-Options", "value": "SAMEORIGIN" },
+        { "key": "Referrer-Policy", "value": "strict-origin-when-cross-origin" }
+      ]
+    },
+    {
+      "source": "/images/(.*)",
+      "headers": [
+        { "key": "Cache-Control", "value": "public, max-age=31536000, immutable" }
+      ]
+    },
+    {
+      "source": "/css/(.*)",
+      "headers": [
+        { "key": "Cache-Control", "value": "public, max-age=86400" }
+      ]
+    },
+    {
+      "source": "/js/(.*)",
+      "headers": [
+        { "key": "Cache-Control", "value": "public, max-age=86400" }
+      ]
+    }
+  ]
+}

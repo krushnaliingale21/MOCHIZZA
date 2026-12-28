@@ -1,0 +1,285 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <link rel="icon" type="image/svg+xml" href="/images/logo-icon.svg">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,500;9..144,600;9..144,700&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="/css/styles.css">
+  <!-- SEO_HEAD -->
+</head>
+<body>
+  <header id="site-header"></header>
+
+  <main class="mx-auto max-w-6xl px-4 sm:px-6 lg:px-8 py-10 sm:py-14">
+    <div class="mb-8">
+      <span class="section-eyebrow">Fast &amp; Secure</span>
+      <h1 class="section-title mt-2">Checkout</h1>
+    </div>
+
+    <div id="checkout-empty" class="hidden card-surface p-12 text-center">
+      <p class="font-display text-2xl font-semibold">Nothing to check out yet</p>
+      <a href="/menu" class="btn-primary mt-5">Browse Menu</a>
+    </div>
+
+    <form id="checkout-form" class="grid grid-cols-1 lg:grid-cols-12 gap-8">
+      <div class="lg:col-span-7 space-y-6">
+        <!-- Fulfillment Type -->
+        <section class="card-surface p-6">
+          <h2 class="font-display text-xl font-semibold text-espresso dark:text-white mb-4">1. Delivery or Pickup</h2>
+          <div class="grid grid-cols-2 gap-3">
+            <label class="cursor-pointer rounded-2xl border-2 border-terracotta bg-terracotta/5 p-4 flex items-center gap-3" id="type-delivery-lbl">
+              <input type="radio" name="order_type" value="delivery" checked class="accent-terracotta">
+              <div><p class="text-sm font-bold text-espresso dark:text-white">Doorstep Delivery</p><p class="text-xs text-umber">25–35 min ETA</p></div>
+            </label>
+            <label class="cursor-pointer rounded-2xl border-2 border-espresso/10 dark:border-white/15 p-4 flex items-center gap-3" id="type-pickup-lbl">
+              <input type="radio" name="order_type" value="pickup" class="accent-terracotta">
+              <div><p class="text-sm font-bold text-espresso dark:text-white">Kitchen Pickup</p><p class="text-xs text-umber">Ready in ~20 min · Free</p></div>
+            </label>
+          </div>
+        </section>
+
+        <!-- Contact & Address -->
+        <section class="card-surface p-6 space-y-4">
+          <h2 class="font-display text-xl font-semibold text-espresso dark:text-white">2. Guest &amp; Delivery Details</h2>
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+            <input id="c-name" type="text" required placeholder="Full Name" class="input-field">
+            <input id="c-phone" type="tel" required placeholder="Phone Number" class="input-field">
+          </div>
+          <input id="c-email" type="email" required placeholder="Email for receipt & live tracking" class="input-field">
+          <div id="addr-fields" class="space-y-4">
+            <input id="c-addr" type="text" required placeholder="Street address, apartment / suite" class="input-field">
+            <div class="grid grid-cols-2 gap-4">
+              <input id="c-city" type="text" placeholder="City" class="input-field">
+              <input id="c-zip" type="text" placeholder="ZIP / Postal Code" class="input-field">
+            </div>
+          </div>
+          <textarea id="c-notes" rows="2" placeholder="Delivery instructions, extra chili oil, allergy notes (optional)" class="input-field"></textarea>
+        </section>
+
+        <!-- Payment Method -->
+        <section class="card-surface p-6 space-y-4">
+          <h2 class="font-display text-xl font-semibold text-espresso dark:text-white">3. Payment Method</h2>
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+            <label id="pay-online-lbl" class="cursor-pointer rounded-2xl border-2 border-terracotta bg-terracotta/5 p-4 flex items-start gap-3">
+              <input type="radio" name="payment_method" value="online" checked class="accent-terracotta mt-1">
+              <div>
+                <p class="text-sm font-bold text-espresso dark:text-white">Online Payment</p>
+                <p class="text-xs text-umber">Card, UPI, or Net Banking</p>
+              </div>
+            </label>
+            <label id="pay-cod-lbl" class="cursor-pointer rounded-2xl border-2 border-espresso/10 dark:border-white/15 p-4 flex items-start gap-3">
+              <input type="radio" name="payment_method" value="cod" class="accent-terracotta mt-1">
+              <div>
+                <p class="text-sm font-bold text-espresso dark:text-white">Cash on Delivery</p>
+                <p class="text-xs text-umber">Pay cash or card at doorstep</p>
+              </div>
+            </label>
+          </div>
+
+          <div id="online-panel" class="rounded-2xl bg-parchment/60 dark:bg-white/5 border border-espresso/10 dark:border-white/10 p-4 space-y-3">
+            <div class="flex gap-2">
+              <button type="button" data-subpay="card" class="tab-pill active !py-1.5 !text-xs">Credit / Debit Card</button>
+              <button type="button" data-subpay="upi" class="tab-pill !py-1.5 !text-xs">UPI / QR</button>
+              <button type="button" data-subpay="bank" class="tab-pill !py-1.5 !text-xs">Net Banking</button>
+            </div>
+            <div id="subpay-card" class="space-y-3">
+              <input type="text" maxlength="19" placeholder="Card Number (e.g. 4242 •••• •••• 4242)" class="input-field !py-2.5">
+              <div class="grid grid-cols-2 gap-3">
+                <input type="text" maxlength="5" placeholder="MM/YY" class="input-field !py-2.5">
+                <input type="text" maxlength="4" placeholder="CVV" class="input-field !py-2.5">
+              </div>
+            </div>
+            <div id="subpay-upi" class="hidden">
+              <input type="text" placeholder="Enter UPI ID (e.g. name@upi)" class="input-field !py-2.5">
+            </div>
+            <div id="subpay-bank" class="hidden">
+              <select class="input-field !py-2.5">
+                <option>Select Bank</option>
+                <option>Chase Online Banking</option>
+                <option>Bank of America</option>
+                <option>HDFC / ICICI / SBI</option>
+                <option>Citibank</option>
+              </select>
+            </div>
+            <p class="text-[11px] text-umber flex items-center gap-1.5">🔒 Simulated instant payment gateway — no real card is charged.</p>
+          </div>
+        </section>
+      </div>
+
+      <!-- Summary Column -->
+      <div class="lg:col-span-5">
+        <div class="card-surface p-6 sticky top-24">
+          <h2 class="font-display text-2xl font-semibold text-espresso dark:text-white mb-4">Your Order</h2>
+          <div id="co-items" class="space-y-3 max-h-64 overflow-y-auto pr-1"></div>
+          <div class="mt-4 pt-4 border-t border-espresso/10 dark:border-white/10 flex gap-2">
+            <input id="co-coupon" type="text" placeholder="Promo code" class="input-field !py-2.5 uppercase">
+            <button type="button" id="co-apply-btn" class="btn-secondary !py-2.5 !px-4 !text-xs">Apply</button>
+          </div>
+          <dl id="co-totals" class="mt-4 space-y-2 text-sm border-t border-espresso/10 dark:border-white/10 pt-4"></dl>
+          <button type="submit" id="place-order-btn" class="btn-primary w-full mt-6 !py-4 !text-sm">Place Order</button>
+          <p class="mt-3 text-[11px] text-center text-umber">By placing this order you agree to fresh made-to-order preparation times.</p>
+        </div>
+      </div>
+    </form>
+  </main>
+
+  <footer id="site-footer"></footer>
+
+  <script src="/js/app.js"></script>
+  <script>
+    (function () {
+      const M = window.Mochizza;
+      let orderType = 'delivery';
+      let paymentMethod = 'online';
+      let appliedCoupon = null;
+
+      function calcTotals() {
+        const subtotal = Number(M.state.cart.subtotal || 0);
+        const discount = appliedCoupon ? Number(appliedCoupon.discount || 0) : 0;
+        const taxable = Math.max(0, subtotal - discount);
+        const tax = Number((taxable * 0.05).toFixed(2));
+        const freeDel = orderType === 'pickup' || subtotal >= M.FREE_DELIVERY_MIN || (appliedCoupon && appliedCoupon.code === 'FREEDEL');
+        const deliveryFee = freeDel ? 0 : 99;
+        const total = Number((taxable + tax + deliveryFee).toFixed(2));
+        return { subtotal, discount, tax, deliveryFee, total, freeDel };
+      }
+
+      function renderSummary() {
+        const items = M.state.cart.items || [];
+        if (!items.length) {
+          document.getElementById('checkout-form').classList.add('hidden');
+          document.getElementById('checkout-empty').classList.remove('hidden');
+          return;
+        }
+        document.getElementById('checkout-form').classList.remove('hidden');
+        document.getElementById('checkout-empty').classList.add('hidden');
+
+        document.getElementById('co-items').innerHTML = items.map((i) => `
+          <div class="flex items-center gap-3">
+            <img src="${M.escapeHtml(M.safeImg(i.image_url))}" alt="${M.escapeHtml(i.name)}" class="w-12 h-12 rounded-xl object-cover shrink-0">
+            <div class="flex-1 min-w-0">
+              <p class="text-sm font-semibold text-espresso dark:text-white truncate">${M.escapeHtml(i.name)}</p>
+              <p class="text-xs text-umber">Qty ${i.quantity} × ${M.money(i.price)}</p>
+            </div>
+            <span class="text-sm font-bold">${M.money(Number(i.price) * Number(i.quantity))}</span>
+          </div>
+        `).join('');
+
+        const t = calcTotals();
+        document.getElementById('co-totals').innerHTML = `
+          <div class="flex justify-between text-umber"><dt>Subtotal</dt><dd>${M.money(t.subtotal)}</dd></div>
+          ${t.discount > 0 ? `<div class="flex justify-between text-emerald-600 font-semibold"><dt>Discount (${M.escapeHtml(appliedCoupon.code)})</dt><dd>−${M.money(t.discount)}</dd></div>` : ''}
+          <div class="flex justify-between text-umber"><dt>GST (5%)</dt><dd>${M.money(t.tax)}</dd></div>
+          <div class="flex justify-between text-umber"><dt>${orderType === 'pickup' ? 'Pickup' : 'Delivery'}</dt><dd>${t.freeDel ? '<strong class="text-emerald-600">Free</strong>' : M.money(t.deliveryFee)}</dd></div>
+          <div class="flex justify-between text-lg font-bold text-espresso dark:text-white border-t border-espresso/10 dark:border-white/10 pt-3"><dt>Total Due</dt><dd class="font-display text-2xl">${M.money(t.total)}</dd></div>
+        `;
+        document.getElementById('place-order-btn').textContent = paymentMethod === 'online'
+          ? `Pay ${M.money(t.total)} & Place Order`
+          : `Place Order (COD · ${M.money(t.total)})`;
+      }
+
+      document.querySelectorAll('input[name="order_type"]').forEach((r) => {
+        r.addEventListener('change', () => {
+          orderType = r.value;
+          const isDel = orderType === 'delivery';
+          document.getElementById('addr-fields').classList.toggle('hidden', !isDel);
+          document.getElementById('c-addr').required = isDel;
+          document.getElementById('type-delivery-lbl').className = `cursor-pointer rounded-2xl border-2 p-4 flex items-center gap-3 ${isDel ? 'border-terracotta bg-terracotta/5' : 'border-espresso/10 dark:border-white/15'}`;
+          document.getElementById('type-pickup-lbl').className = `cursor-pointer rounded-2xl border-2 p-4 flex items-center gap-3 ${!isDel ? 'border-terracotta bg-terracotta/5' : 'border-espresso/10 dark:border-white/15'}`;
+          renderSummary();
+        });
+      });
+
+      document.querySelectorAll('input[name="payment_method"]').forEach((r) => {
+        r.addEventListener('change', () => {
+          paymentMethod = r.value;
+          const isOn = paymentMethod === 'online';
+          document.getElementById('online-panel').classList.toggle('hidden', !isOn);
+          document.getElementById('pay-online-lbl').className = `cursor-pointer rounded-2xl border-2 p-4 flex items-start gap-3 ${isOn ? 'border-terracotta bg-terracotta/5' : 'border-espresso/10 dark:border-white/15'}`;
+          document.getElementById('pay-cod-lbl').className = `cursor-pointer rounded-2xl border-2 p-4 flex items-start gap-3 ${!isOn ? 'border-terracotta bg-terracotta/5' : 'border-espresso/10 dark:border-white/15'}`;
+          renderSummary();
+        });
+      });
+
+      document.querySelectorAll('[data-subpay]').forEach((b) => {
+        b.addEventListener('click', () => {
+          document.querySelectorAll('[data-subpay]').forEach((x) => x.classList.toggle('active', x === b));
+          ['card', 'upi', 'bank'].forEach((k) => document.getElementById(`subpay-${k}`).classList.toggle('hidden', k !== b.dataset.subpay));
+        });
+      });
+
+      async function tryApplyCoupon(codeVal) {
+        const code = (codeVal || document.getElementById('co-coupon').value || '').trim();
+        if (!code) return;
+        try {
+          const res = await M.api('/api/offers/validate', { method: 'POST', body: { code, subtotal: M.state.cart.subtotal || 0 } });
+          appliedCoupon = res;
+          sessionStorage.setItem('mochizza_coupon', res.code);
+          document.getElementById('co-coupon').value = res.code;
+          M.toast(`Saved ${M.money(res.discount)} with ${res.code}!`);
+        } catch (err) {
+          appliedCoupon = null;
+          M.toast(err.message, 'error');
+        }
+        renderSummary();
+      }
+      document.getElementById('co-apply-btn').addEventListener('click', () => tryApplyCoupon());
+
+      document.getElementById('checkout-form').addEventListener('submit', async (e) => {
+        e.preventDefault();
+        const btn = document.getElementById('place-order-btn');
+        btn.disabled = true;
+        btn.textContent = paymentMethod === 'online' ? 'Processing payment…' : 'Confirming order…';
+        try {
+          if (paymentMethod === 'online') await new Promise((r) => setTimeout(r, 700));
+          const res = await M.api('/api/orders', {
+            method: 'POST',
+            body: {
+              customer_name: document.getElementById('c-name').value.trim(),
+              customer_email: document.getElementById('c-email').value.trim(),
+              customer_phone: document.getElementById('c-phone').value.trim(),
+              order_type: orderType,
+              delivery_address: document.getElementById('c-addr').value.trim(),
+              delivery_city: document.getElementById('c-city').value.trim(),
+              delivery_zip: document.getElementById('c-zip').value.trim(),
+              notes: document.getElementById('c-notes').value.trim(),
+              payment_method: paymentMethod,
+              coupon_code: appliedCoupon ? appliedCoupon.code : '',
+              items: M.state.cart.items
+            }
+          });
+          M.clearGuestCart();
+          sessionStorage.removeItem('mochizza_coupon');
+          M.toast('Order confirmed! Redirecting to live tracker…');
+          setTimeout(() => { window.location.href = `/track/${encodeURIComponent(res.order.order_number)}?placed=1`; }, 450);
+        } catch (err) {
+          M.toast(err.message, 'error');
+          btn.disabled = false;
+          renderSummary();
+        }
+      });
+
+      function hydrateUser() {
+        const u = M.state.user;
+        if (u) {
+          document.getElementById('c-name').value = u.name || '';
+          document.getElementById('c-email').value = u.email || '';
+          document.getElementById('c-phone').value = u.phone || '';
+          document.getElementById('c-addr').value = u.address || '';
+          document.getElementById('c-city').value = u.city || '';
+          document.getElementById('c-zip').value = u.zip || '';
+        }
+        const savedCoupon = sessionStorage.getItem('mochizza_coupon');
+        if (savedCoupon && M.state.cart.subtotal > 0) tryApplyCoupon(savedCoupon);
+        else renderSummary();
+      }
+
+      document.addEventListener('mochizza:ready', hydrateUser, { once: true });
+      if (M.state.initialized) hydrateUser();
+    })();
+  </script>
+</body>
+</html>

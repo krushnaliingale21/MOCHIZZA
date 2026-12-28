@@ -1,0 +1,131 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <link rel="icon" type="image/svg+xml" href="/images/logo-icon.svg">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,500;9..144,600;9..144,700&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="/css/styles.css">
+  <!-- SEO_HEAD -->
+</head>
+<body>
+  <header id="site-header"></header>
+
+  <main class="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8 py-10 sm:py-14">
+    <div class="grid grid-cols-1 lg:grid-cols-12 gap-10 items-start">
+      <div class="lg:col-span-8">
+        <span class="section-eyebrow">Verified Diner Voices</span>
+        <div class="flex flex-wrap items-end justify-between gap-4 mt-2 mb-8">
+          <h1 class="section-title">Reviews &amp; Ratings</h1>
+          <div id="rev-stats" class="flex items-center gap-3 card-surface px-4 py-2.5"></div>
+        </div>
+        <div id="reviews-list" class="space-y-4"></div>
+      </div>
+
+      <div class="lg:col-span-4">
+        <div class="card-surface p-6 sticky top-24">
+          <h2 class="font-display text-2xl font-semibold text-espresso dark:text-white">Leave a Review</h2>
+          <p class="text-xs text-umber mt-1">Share your honest thoughts on our wood-fired pizzas, mochi, or service.</p>
+          <form id="rev-form" class="mt-5 space-y-4">
+            <div>
+              <label class="text-xs font-semibold uppercase tracking-wider text-umber">Rating</label>
+              <div id="stars-pick" class="flex gap-1.5 mt-1.5">
+                <button type="button" data-v="1" class="text-2xl text-gold">★</button>
+                <button type="button" data-v="2" class="text-2xl text-gold">★</button>
+                <button type="button" data-v="3" class="text-2xl text-gold">★</button>
+                <button type="button" data-v="4" class="text-2xl text-gold">★</button>
+                <button type="button" data-v="5" class="text-2xl text-gold">★</button>
+              </div>
+            </div>
+            <select id="rev-dish" class="input-field"><option value="">Overall Experience</option></select>
+            <input id="rev-author" type="text" required placeholder="Your Name" class="input-field">
+            <input id="rev-title" type="text" placeholder="Short title (optional)" class="input-field">
+            <textarea id="rev-body" rows="4" required minlength="8" placeholder="Tell us what you loved…" class="input-field"></textarea>
+            <button type="submit" class="btn-primary w-full">Publish Review</button>
+          </form>
+        </div>
+      </div>
+    </div>
+  </main>
+
+  <footer id="site-footer"></footer>
+
+  <script src="/js/app.js"></script>
+  <script>
+    (function () {
+      const M = window.Mochizza;
+      let rating = 5;
+      document.querySelectorAll('#stars-pick button').forEach((b) => {
+        b.addEventListener('click', () => {
+          rating = Number(b.dataset.v);
+          document.querySelectorAll('#stars-pick button').forEach((x) => x.classList.toggle('opacity-25', Number(x.dataset.v) > rating));
+        });
+      });
+
+      async function load() {
+        const [revRes, menuRes] = await Promise.all([M.api('/api/reviews'), M.api('/api/menu')]);
+        const stats = revRes.stats || { count: 0, average: 4.9 };
+        document.getElementById('rev-stats').innerHTML = `
+          <span class="font-display text-2xl font-bold text-espresso dark:text-white">${Number(stats.average || 4.9).toFixed(1)}</span>
+          <div>${M.stars(stats.average)}<p class="text-[11px] text-umber">${stats.count} verified reviews</p></div>
+        `;
+        const sel = document.getElementById('rev-dish');
+        if (sel.options.length <= 1) {
+          (menuRes.items || []).forEach((d) => {
+            const opt = document.createElement('option');
+            opt.value = d.id;
+            opt.textContent = d.name;
+            sel.appendChild(opt);
+          });
+        }
+        document.getElementById('reviews-list').innerHTML = (revRes.reviews || []).map((r) => `
+          <article class="card-surface p-6">
+            <div class="flex items-start justify-between gap-3">
+              <div class="flex items-center gap-3">
+                <span class="w-10 h-10 rounded-full text-white text-xs font-bold flex items-center justify-center" style="background:${M.escapeHtml(r.avatar_color || '#C2410C')}">${M.initials(r.author_name)}</span>
+                <div>
+                  <p class="text-sm font-bold text-espresso dark:text-white">${M.escapeHtml(r.author_name)} ${r.is_verified_order ? `<span class="ml-1 text-[10px] font-bold uppercase text-emerald-600">Verified Order</span>` : ''}</p>
+                  <p class="text-xs text-umber">${r.dish_name ? `<a href="/dish/${encodeURIComponent(r.dish_slug || '')}" class="text-terracotta dark:text-gold hover:underline">${M.escapeHtml(r.dish_name)}</a> · ` : ''}${String(r.created_at || '').slice(0, 10)}</p>
+                </div>
+              </div>
+              ${M.stars(r.rating)}
+            </div>
+            ${r.title ? `<h3 class="font-display text-xl font-semibold mt-3 text-espresso dark:text-white">${M.escapeHtml(r.title)}</h3>` : ''}
+            <p class="mt-2 text-sm text-umber dark:text-[#C4B9AC] leading-relaxed">${M.escapeHtml(r.comment)}</p>
+            ${r.admin_reply ? `<div class="mt-4 rounded-2xl bg-parchment/70 dark:bg-white/5 p-3.5 text-xs"><strong>MOCHIZZA Reply:</strong> ${M.escapeHtml(r.admin_reply)}</div>` : ''}
+          </article>
+        `).join('');
+      }
+
+      document.getElementById('rev-form').addEventListener('submit', async (e) => {
+        e.preventDefault();
+        try {
+          const res = await M.api('/api/reviews', {
+            method: 'POST',
+            body: {
+              menu_item_id: document.getElementById('rev-dish').value || null,
+              author_name: document.getElementById('rev-author').value.trim(),
+              rating,
+              title: document.getElementById('rev-title').value.trim(),
+              comment: document.getElementById('rev-body').value.trim()
+            }
+          });
+          M.toast(res.message);
+          document.getElementById('rev-title').value = '';
+          document.getElementById('rev-body').value = '';
+          load();
+        } catch (err) {
+          M.toast(err.message, 'error');
+        }
+      });
+
+      document.addEventListener('mochizza:ready', () => {
+        if (M.state.user) document.getElementById('rev-author').value = M.state.user.name;
+        load();
+      }, { once: true });
+    })();
+  </script>
+</body>
+</html>

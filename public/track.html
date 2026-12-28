@@ -1,0 +1,222 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <link rel="icon" type="image/svg+xml" href="/images/logo-icon.svg">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,500;9..144,600;9..144,700&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="/css/styles.css">
+  <!-- SEO_HEAD -->
+</head>
+<body>
+  <header id="site-header"></header>
+
+  <main class="mx-auto max-w-4xl px-4 sm:px-6 lg:px-8 py-10 sm:py-14">
+    <div class="text-center mb-8 no-print">
+      <span class="section-eyebrow">Brick Oven to Doorstep</span>
+      <h1 class="section-title mt-2">Live Order Tracking</h1>
+      <p class="mt-2 text-sm text-umber">Enter your order number to follow real-time kitchen and delivery updates.</p>
+      <form id="lookup-form" class="mt-6 flex flex-col sm:flex-row gap-2.5 max-w-lg mx-auto">
+        <input id="track-input" type="text" placeholder="e.g. MCZ-261226-F641" class="input-field uppercase font-mono text-center sm:text-left">
+        <button type="submit" class="btn-primary shrink-0">Track Live</button>
+      </form>
+      <p class="mt-3 text-xs text-umber">Try live demo order: <button type="button" onclick="document.getElementById('track-input').value='MCZ-261226-F641'; document.getElementById('lookup-form').requestSubmit();" class="font-mono font-bold text-terracotta dark:text-gold hover:underline">MCZ-261226-F641</button></p>
+    </div>
+
+    <div id="placed-banner" class="hidden mb-6 rounded-3xl bg-emerald-50 dark:bg-emerald-950/40 border border-emerald-200 dark:border-emerald-800 p-5 text-center animate-scale-in">
+      <p class="font-display text-2xl font-semibold text-emerald-900 dark:text-emerald-200">Order Confirmed! 🎉</p>
+      <p class="text-sm text-emerald-800 dark:text-emerald-300 mt-1">Our wood-fired oven team is preparing your dishes fresh. This page updates automatically.</p>
+    </div>
+
+    <div id="track-result"></div>
+  </main>
+
+  <footer id="site-footer"></footer>
+
+  <script src="/js/app.js"></script>
+  <script>
+    (function () {
+      const M = window.Mochizza;
+      const params = new URLSearchParams(window.location.search);
+      const pathMatch = window.location.pathname.match(/^\/track\/([^/]+)$/);
+      let orderNumber = pathMatch ? decodeURIComponent(pathMatch[1]) : (params.get('order') || '');
+      let pollTimer = null;
+
+      if (params.get('placed') === '1') {
+        document.getElementById('placed-banner').classList.remove('hidden');
+      }
+
+      const STEP_LABELS = [
+        { key: 'placed', title: 'Placed', desc: 'Order received' },
+        { key: 'confirmed', title: 'Confirmed', desc: 'Accepted by chef' },
+        { key: 'preparing', title: 'Baking', desc: 'In the 900°F oven' },
+        { key: 'out_for_delivery', title: 'On the Way', desc: 'With courier' },
+        { key: 'delivered', title: 'Delivered', desc: 'Enjoy your feast!' }
+      ];
+
+      function renderOrder(order) {
+        const host = document.getElementById('track-result');
+        const cancelled = order.order_status === 'cancelled';
+        const activeIdx = cancelled ? -1 : Number(order.step_index >= 0 ? order.step_index : 0);
+        const progressPct = cancelled ? 0 : Math.min(100, (activeIdx / (STEP_LABELS.length - 1)) * 100);
+
+        host.innerHTML = `
+          <div class="card-surface p-6 sm:p-8 space-y-6 animate-fade-up">
+            <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-4 border-b border-espresso/10 dark:border-white/10 pb-5">
+              <div>
+                <p class="text-xs font-bold uppercase tracking-widest text-umber">Order Number</p>
+                <h2 class="font-mono text-2xl sm:text-3xl font-bold text-espresso dark:text-white mt-0.5">${M.escapeHtml(order.order_number)}</h2>
+                <div class="mt-2 flex flex-wrap items-center gap-2">
+                  ${M.statusBadge(order.order_status)}
+                  ${M.statusBadge(order.payment_status)}
+                  <span class="pill-badge bg-parchment dark:bg-white/10 text-espresso dark:text-white">${order.payment_method === 'online' ? 'Online Payment' : 'Cash on Delivery'}</span>
+                </div>
+              </div>
+              <div class="sm:text-right">
+                ${cancelled
+                  ? `<p class="font-display text-2xl font-bold text-rose-600">Cancelled</p>`
+                  : order.order_status === 'delivered'
+                    ? `<p class="font-display text-2xl font-bold text-emerald-600">Delivered</p>`
+                    : `<p class="text-xs uppercase tracking-wider text-umber">Estimated Arrival</p><p class="font-display text-3xl font-bold text-terracotta dark:text-gold">${Number(order.eta_minutes || 24)} min</p><p class="text-[11px] text-umber flex sm:justify-end items-center gap-1"><span class="w-2 h-2 rounded-full bg-emerald-500 animate-pulse"></span> Live auto-refreshing</p>`
+                }
+              </div>
+            </div>
+
+            ${!cancelled ? `
+              <!-- Live 5-Step Progress Tracker -->
+              <div class="relative pt-2 pb-4">
+                <div class="hidden sm:block absolute top-[26px] left-[8%] right-[8%] h-1 rounded-full bg-espresso/10 dark:bg-white/10">
+                  <div class="h-full rounded-full bg-terracotta transition-all duration-700" style="width:${progressPct}%"></div>
+                </div>
+                <div class="grid grid-cols-1 sm:grid-cols-5 gap-4 relative">
+                  ${STEP_LABELS.map((s, idx) => {
+                    const done = idx < activeIdx;
+                    const current = idx === activeIdx;
+                    return `
+                      <div class="flex sm:flex-col items-center sm:text-center gap-3 sm:gap-2">
+                        <span class="w-10 h-10 rounded-full flex items-center justify-center text-sm font-bold transition-all shrink-0 ${done ? 'bg-terracotta text-white' : current ? 'bg-terracotta text-white animate-pulse-ring ring-4 ring-terracotta/25' : 'bg-parchment dark:bg-white/10 text-umber'}">
+                          ${done ? '✓' : idx + 1}
+                        </span>
+                        <div>
+                          <p class="text-sm font-bold ${done || current ? 'text-espresso dark:text-white' : 'text-umber'}">${s.title}</p>
+                          <p class="text-[11px] text-umber">${s.desc}</p>
+                        </div>
+                      </div>
+                    `;
+                  }).join('')}
+                </div>
+              </div>
+            ` : ''}
+
+            ${order.order_status === 'out_for_delivery' ? `
+              <div class="rounded-2xl bg-terracotta/5 border border-terracotta/25 p-4 flex items-center justify-between gap-4">
+                <div>
+                  <p class="text-xs font-bold uppercase tracking-wider text-terracotta dark:text-gold">Delivery Partner</p>
+                  <p class="text-sm font-bold text-espresso dark:text-white">${M.escapeHtml(order.courier_name || 'Kenji M.')} is on the way to you</p>
+                </div>
+                <a href="tel:${M.escapeHtml(order.courier_phone || '')}" class="btn-secondary !py-2 !px-4 !text-xs">Call Courier</a>
+              </div>
+            ` : ''}
+
+            <!-- Itemized Receipt -->
+            <div class="grid grid-cols-1 md:grid-cols-2 gap-6 pt-2">
+              <div>
+                <h3 class="font-display text-lg font-semibold text-espresso dark:text-white mb-3">Dishes</h3>
+                <div class="space-y-2.5">
+                  ${(order.items || []).map((i) => `
+                    <div class="flex items-center justify-between gap-3 text-sm">
+                      <div class="flex items-center gap-2.5 min-w-0">
+                        <img src="${M.escapeHtml(M.safeImg(i.item_image))}" alt="${M.escapeHtml(i.item_name)}" class="w-10 h-10 rounded-xl object-cover shrink-0">
+                        <span class="truncate"><strong class="text-espresso dark:text-white">${i.quantity}×</strong> ${M.escapeHtml(i.item_name)}</span>
+                      </div>
+                      <span class="font-semibold shrink-0">${M.money(i.line_total)}</span>
+                    </div>
+                  `).join('')}
+                </div>
+              </div>
+              <div class="rounded-2xl bg-parchment/60 dark:bg-white/5 p-4 text-sm space-y-2">
+                <p class="font-bold text-espresso dark:text-white mb-1">${order.order_type === 'pickup' ? 'Pickup Location' : 'Delivery Address'}</p>
+                <p class="text-xs text-umber">${M.escapeHtml(order.customer_name)} · ${M.escapeHtml(order.customer_phone)}<br>${M.escapeHtml(order.delivery_address)} ${M.escapeHtml(order.delivery_city)}</p>
+                <div class="border-t border-espresso/10 dark:border-white/10 pt-2.5 mt-2 space-y-1">
+                  <div class="flex justify-between text-xs text-umber"><span>Subtotal</span><span>${M.money(order.subtotal)}</span></div>
+                  ${Number(order.discount) > 0 ? `<div class="flex justify-between text-xs text-emerald-600"><span>Discount</span><span>−${M.money(order.discount)}</span></div>` : ''}
+                  <div class="flex justify-between text-xs text-umber"><span>Tax</span><span>${M.money(order.tax)}</span></div>
+                  <div class="flex justify-between text-xs text-umber"><span>Delivery</span><span>${Number(order.delivery_fee) === 0 ? 'Free' : M.money(order.delivery_fee)}</span></div>
+                  <div class="flex justify-between font-bold text-base text-espresso dark:text-white pt-1.5 border-t border-espresso/10 dark:border-white/10"><span>Total</span><span>${M.money(order.total)}</span></div>
+                </div>
+                ${order.transaction_id ? `<p class="text-[11px] font-mono text-umber pt-1">TXN: ${M.escapeHtml(order.transaction_id)}</p>` : ''}
+              </div>
+            </div>
+
+            <!-- Timeline -->
+            <div class="border-t border-espresso/10 dark:border-white/10 pt-5">
+              <h3 class="font-display text-lg font-semibold text-espresso dark:text-white mb-3">Kitchen Timeline</h3>
+              <ul class="space-y-2 text-xs">
+                ${(order.history || []).slice().reverse().map((h) => `
+                  <li class="flex items-start gap-2.5">
+                    <span class="w-2 h-2 rounded-full bg-terracotta mt-1 shrink-0"></span>
+                    <div><strong class="uppercase tracking-wide text-espresso dark:text-white">${M.escapeHtml(h.status.replace(/_/g, ' '))}</strong> — <span class="text-umber">${M.escapeHtml(h.note)}</span> <span class="text-umber/70 ml-1">${String(h.created_at || '').slice(0, 16)}</span></div>
+                  </li>
+                `).join('')}
+              </ul>
+            </div>
+
+            <div class="flex flex-wrap gap-3 pt-2 no-print">
+              <button type="button" onclick="window.print()" class="btn-secondary !py-2.5 !px-5 !text-xs">Print Receipt</button>
+              <a href="/orders" class="btn-secondary !py-2.5 !px-5 !text-xs">Order History</a>
+              ${['placed', 'confirmed'].includes(order.order_status) && M.state.user ? `<button type="button" id="cancel-order-btn" class="rounded-full px-5 py-2.5 text-xs font-semibold text-rose-600 border border-rose-200 hover:bg-rose-50 dark:border-rose-800 dark:hover:bg-rose-950/30">Cancel Order</button>` : ''}
+            </div>
+          </div>
+        `;
+
+        const cancelBtn = document.getElementById('cancel-order-btn');
+        if (cancelBtn) {
+          cancelBtn.addEventListener('click', async () => {
+            if (!confirm('Cancel this order?')) return;
+            try {
+              const res = await M.api(`/api/orders/${encodeURIComponent(order.order_number)}/cancel`, { method: 'POST' });
+              M.toast(res.message);
+              fetchOrder(order.order_number);
+            } catch (err) {
+              M.toast(err.message, 'error');
+            }
+          });
+        }
+      }
+
+      async function fetchOrder(num, silent = false) {
+        if (!num) return;
+        try {
+          const data = await M.api(`/api/orders/${encodeURIComponent(num)}/track`);
+          renderOrder(data.order);
+          clearInterval(pollTimer);
+          if (!['delivered', 'cancelled'].includes(data.order.order_status)) {
+            pollTimer = setInterval(() => fetchOrder(num, true), 8000);
+          }
+        } catch (err) {
+          if (!silent) {
+            document.getElementById('track-result').innerHTML = `<div class="card-surface p-8 text-center text-sm text-rose-600">${M.escapeHtml(err.message)}</div>`;
+          }
+        }
+      }
+
+      document.getElementById('lookup-form').addEventListener('submit', (e) => {
+        e.preventDefault();
+        const num = document.getElementById('track-input').value.trim().toUpperCase();
+        if (!num) return;
+        history.replaceState({}, '', `/track/${encodeURIComponent(num)}`);
+        fetchOrder(num);
+      });
+
+      document.addEventListener('mochizza:ready', () => {
+        if (orderNumber) {
+          document.getElementById('track-input').value = orderNumber;
+          fetchOrder(orderNumber);
+        }
+      }, { once: true });
+    })();
+  </script>
+</body>
+</html>

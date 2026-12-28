@@ -1,0 +1,56 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <link rel="icon" type="image/svg+xml" href="/images/logo-icon.svg">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,500;9..144,600;9..144,700&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="/css/styles.css">
+  <!-- SEO_HEAD -->
+</head>
+<body>
+  <header id="site-header"></header>
+
+  <main class="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8 py-10 sm:py-14">
+    <div class="flex flex-col sm:flex-row sm:items-end justify-between gap-4 mb-8">
+      <div>
+        <span class="section-eyebrow">Saved Cravings</span>
+        <h1 class="section-title mt-2">My Wishlist</h1>
+      </div>
+      <a href="/menu" class="btn-secondary !py-2.5 !px-5 !text-xs">Explore Menu</a>
+    </div>
+    <div id="wish-grid" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-6"></div>
+  </main>
+
+  <footer id="site-footer"></footer>
+
+  <script src="/js/app.js"></script>
+  <script>
+    (function () {
+      const M = window.Mochizza;
+      async function loadWishlist() {
+        const grid = document.getElementById('wish-grid');
+        if (!M.state.user) {
+          grid.className = '';
+          grid.innerHTML = `<div class="card-surface p-12 text-center"><h2 class="font-display text-2xl font-semibold">Sign in to view your saved favorites</h2><a href="/login?next=/wishlist" class="btn-primary mt-5">Sign In</a></div>`;
+          return;
+        }
+        const data = await M.api('/api/wishlist');
+        const items = data.items || [];
+        if (!items.length) {
+          grid.className = '';
+          grid.innerHTML = `<div class="card-surface p-12 text-center"><h2 class="font-display text-2xl font-semibold">Your wishlist is empty</h2><p class="text-sm text-umber mt-2">Tap the heart icon on any dish to save it for later.</p><a href="/menu" class="btn-primary mt-5">Browse Menu</a></div>`;
+          return;
+        }
+        grid.className = 'grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-6';
+        grid.innerHTML = items.map((d) => M.dishCard(d)).join('');
+      }
+      document.addEventListener('mochizza:ready', loadWishlist, { once: true });
+      document.addEventListener('mochizza:wishlist', loadWishlist);
+      if (M.state.initialized) loadWishlist();
+    })();
+  </script>
+</body>
+</html>

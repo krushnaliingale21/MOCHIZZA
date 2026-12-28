@@ -1,0 +1,218 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <link rel="icon" type="image/svg+xml" href="/images/logo-icon.svg">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,500;9..144,600;9..144,700&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="/css/styles.css">
+  <!-- SEO_HEAD -->
+</head>
+<body>
+  <header id="site-header"></header>
+
+  <main class="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8 py-8 sm:py-12">
+    <nav class="text-xs text-umber mb-6 flex items-center gap-2" aria-label="Breadcrumb">
+      <a href="/" class="hover:text-terracotta">Home</a><span>/</span>
+      <a href="/menu" class="hover:text-terracotta">Menu</a><span>/</span>
+      <span id="crumb-name" class="text-espresso dark:text-white font-semibold">Dish</span>
+    </nav>
+
+    <div id="dish-container" class="grid grid-cols-1 lg:grid-cols-12 gap-10 items-start">
+      <div class="lg:col-span-6 skeleton rounded-[2rem] aspect-[4/3]"></div>
+      <div class="lg:col-span-6 space-y-4">
+        <div class="skeleton h-10 w-3/4 rounded-xl"></div>
+        <div class="skeleton h-20 w-full rounded-xl"></div>
+        <div class="skeleton h-12 w-1/2 rounded-full"></div>
+      </div>
+    </div>
+
+    <!-- Dish Reviews -->
+    <section class="mt-16 grid grid-cols-1 lg:grid-cols-12 gap-8">
+      <div class="lg:col-span-7">
+        <h2 class="font-display text-3xl font-semibold text-espresso dark:text-white mb-6">Guest Reviews</h2>
+        <div id="dish-reviews" class="space-y-4"></div>
+      </div>
+      <div class="lg:col-span-5">
+        <div class="card-surface p-6 sticky top-24">
+          <h3 class="font-display text-2xl font-semibold text-espresso dark:text-white">Share your taste notes</h3>
+          <p class="text-xs text-umber mt-1">Tried this dish? Leave a rating for fellow diners.</p>
+          <form id="review-form" class="mt-5 space-y-4">
+            <div>
+              <label class="text-xs font-semibold uppercase tracking-wider text-umber">Your Rating</label>
+              <div id="star-picker" class="flex items-center gap-1.5 mt-2">
+                <button type="button" data-val="1" class="text-2xl text-gold">★</button>
+                <button type="button" data-val="2" class="text-2xl text-gold">★</button>
+                <button type="button" data-val="3" class="text-2xl text-gold">★</button>
+                <button type="button" data-val="4" class="text-2xl text-gold">★</button>
+                <button type="button" data-val="5" class="text-2xl text-gold">★</button>
+              </div>
+            </div>
+            <input id="rev-name" type="text" required placeholder="Your name" class="input-field">
+            <input id="rev-title" type="text" placeholder="Headline (optional)" class="input-field">
+            <textarea id="rev-comment" rows="3" required minlength="8" placeholder="What stood out about the crust, flavor, or pairing?" class="input-field"></textarea>
+            <button type="submit" class="btn-primary w-full">Post Review</button>
+          </form>
+        </div>
+      </div>
+    </section>
+
+    <section class="mt-16">
+      <h2 class="font-display text-3xl font-semibold text-espresso dark:text-white mb-6">Pair it with</h2>
+      <div id="related-grid" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-6"></div>
+    </section>
+  </main>
+
+  <footer id="site-footer"></footer>
+
+  <script src="/js/app.js"></script>
+  <script>
+    (async function () {
+      const M = window.Mochizza;
+      const slug = window.location.pathname.split('/').filter(Boolean).pop();
+      let currentDish = null;
+      let qty = 1;
+      let rating = 5;
+
+      function paintStars() {
+        document.querySelectorAll('#star-picker button').forEach((b) => {
+          b.classList.toggle('opacity-25', Number(b.dataset.val) > rating);
+        });
+      }
+      document.querySelectorAll('#star-picker button').forEach((b) => {
+        b.addEventListener('click', () => { rating = Number(b.dataset.val); paintStars(); });
+      });
+
+      function renderReviews(reviews) {
+        const host = document.getElementById('dish-reviews');
+        if (!reviews.length) {
+          host.innerHTML = `<div class="card-surface p-8 text-center text-sm text-umber">No reviews for this dish yet. Be the first to review it!</div>`;
+          return;
+        }
+        host.innerHTML = reviews.map((r) => `
+          <article class="card-surface p-5">
+            <div class="flex items-center justify-between gap-2">
+              <div class="flex items-center gap-3">
+                <span class="w-8 h-8 rounded-full text-white text-xs font-bold flex items-center justify-center" style="background:${M.escapeHtml(r.avatar_color || '#C2410C')}">${M.initials(r.author_name)}</span>
+                <div>
+                  <p class="text-sm font-semibold text-espresso dark:text-white">${M.escapeHtml(r.author_name)} ${r.is_verified_order ? `<span class="ml-1 text-[10px] font-bold text-emerald-600 uppercase">Verified</span>` : ''}</p>
+                  <p class="text-[11px] text-umber">${String(r.created_at || '').slice(0, 10)}</p>
+                </div>
+              </div>
+              ${M.stars(r.rating)}
+            </div>
+            ${r.title ? `<h4 class="font-display text-lg font-semibold mt-3 text-espresso dark:text-white">${M.escapeHtml(r.title)}</h4>` : ''}
+            <p class="mt-1.5 text-sm text-umber dark:text-[#C4B9AC]">${M.escapeHtml(r.comment)}</p>
+            ${r.admin_reply ? `<div class="mt-3 rounded-2xl bg-parchment/70 dark:bg-white/5 p-3 text-xs text-espresso dark:text-[#E7DDD0]"><strong>MOCHIZZA Kitchen:</strong> ${M.escapeHtml(r.admin_reply)}</div>` : ''}
+          </article>
+        `).join('');
+      }
+
+      async function loadDish() {
+        try {
+          const data = await M.api(`/api/menu/${encodeURIComponent(slug)}`);
+          currentDish = data.item;
+          if (M.state.user && !document.getElementById('rev-name').value) {
+            document.getElementById('rev-name').value = M.state.user.name;
+          }
+          document.getElementById('crumb-name').textContent = currentDish.name;
+          const saved = M.state.wishlistIds.has(Number(currentDish.id));
+          const hasDisc = currentDish.original_price && Number(currentDish.original_price) > Number(currentDish.price);
+
+          document.getElementById('dish-container').innerHTML = `
+            <div class="lg:col-span-6">
+              <div class="rounded-[2.25rem] overflow-hidden shadow-elevated aspect-[4/3] bg-parchment dark:bg-cocoa">
+                <img src="${M.escapeHtml(M.safeImg(currentDish.image_url))}" alt="${M.escapeHtml(currentDish.image_alt || currentDish.name)}" class="w-full h-full object-cover">
+              </div>
+            </div>
+            <div class="lg:col-span-6 lg:pl-4">
+              <div class="flex flex-wrap items-center gap-2 mb-3">
+                <a href="/menu/${encodeURIComponent(currentDish.category_slug || '')}" class="pill-badge bg-terracotta/10 text-terracotta dark:text-gold">${M.escapeHtml(currentDish.category_name || 'MOCHIZZA')}</a>
+                ${M.dietaryBadge(currentDish.dietary)}
+                ${M.spiceBadge(currentDish.spice_level)}
+              </div>
+              <h1 class="font-display text-4xl sm:text-5xl font-semibold text-espresso dark:text-white leading-tight">${M.escapeHtml(currentDish.name)}</h1>
+              <div class="mt-3 flex items-center gap-3 text-sm">
+                ${M.stars(currentDish.rating_avg)}
+                <span class="font-semibold text-espresso dark:text-white">${Number(currentDish.rating_avg || 4.8).toFixed(1)}</span>
+                <span class="text-umber">(${data.reviews.length} reviews)</span>
+              </div>
+              <p class="mt-5 text-base text-umber dark:text-[#C5BBAE] leading-relaxed">${M.escapeHtml(currentDish.description)}</p>
+
+              <div class="mt-6 grid grid-cols-3 gap-3">
+                <div class="card-surface p-3.5 text-center">
+                  <p class="text-[11px] uppercase tracking-wider text-umber">Prep Time</p>
+                  <p class="font-display text-lg font-bold text-espresso dark:text-white mt-0.5">${Number(currentDish.prep_time || 15)} min</p>
+                </div>
+                <div class="card-surface p-3.5 text-center">
+                  <p class="text-[11px] uppercase tracking-wider text-umber">Calories</p>
+                  <p class="font-display text-lg font-bold text-espresso dark:text-white mt-0.5">${Number(currentDish.calories || 420)} kcal</p>
+                </div>
+                <div class="card-surface p-3.5 text-center">
+                  <p class="text-[11px] uppercase tracking-wider text-umber">Oven Temp</p>
+                  <p class="font-display text-lg font-bold text-espresso dark:text-white mt-0.5">900°F</p>
+                </div>
+              </div>
+
+              <div class="mt-8 flex items-baseline gap-3">
+                <span class="font-display text-4xl font-bold text-espresso dark:text-white">${M.money(currentDish.price)}</span>
+                ${hasDisc ? `<span class="text-lg text-umber line-through">${M.money(currentDish.original_price)}</span>` : ''}
+              </div>
+
+              <div class="mt-6 flex flex-wrap items-center gap-3">
+                <div class="inline-flex items-center gap-2 rounded-full border border-espresso/15 dark:border-white/15 bg-white dark:bg-cocoa px-2 py-1.5">
+                  <button type="button" id="qty-minus" class="w-8 h-8 rounded-full flex items-center justify-center hover:bg-parchment dark:hover:bg-white/10" aria-label="Decrease">${M.Icons.minus}</button>
+                  <span id="qty-val" class="w-8 text-center font-bold text-sm">1</span>
+                  <button type="button" id="qty-plus" class="w-8 h-8 rounded-full flex items-center justify-center hover:bg-parchment dark:hover:bg-white/10" aria-label="Increase">${M.Icons.plus}</button>
+                </div>
+                <button type="button" id="add-btn" class="btn-primary flex-1 !py-3.5">Add to Bag</button>
+                <button type="button" data-wish-btn="${currentDish.id}" onclick="window.Mochizza.toggleWishlist(${currentDish.id}, this)"
+                        class="w-12 h-12 rounded-full border border-espresso/15 dark:border-white/15 bg-white dark:bg-cocoa flex items-center justify-center transition-colors hover:border-rose-300 ${saved ? 'text-rose-500' : ''}" aria-label="Save to wishlist">
+                  ${M.Icons.heart(saved)}
+                </button>
+              </div>
+            </div>
+          `;
+
+          document.getElementById('qty-minus').onclick = () => { qty = Math.max(1, qty - 1); document.getElementById('qty-val').textContent = qty; };
+          document.getElementById('qty-plus').onclick = () => { qty = Math.min(30, qty + 1); document.getElementById('qty-val').textContent = qty; };
+          document.getElementById('add-btn').onclick = () => M.addToCart(currentDish, qty, true);
+
+          renderReviews(data.reviews || []);
+          document.getElementById('related-grid').innerHTML = (data.related || []).map((d) => M.dishCard(d)).join('');
+        } catch (err) {
+          document.getElementById('dish-container').innerHTML = `<div class="col-span-12 card-surface p-12 text-center"><h1 class="font-display text-3xl">Dish not found</h1><a href="/menu" class="btn-primary mt-5">Back to Menu</a></div>`;
+        }
+      }
+
+      document.getElementById('review-form').addEventListener('submit', async (e) => {
+        e.preventDefault();
+        if (!currentDish) return;
+        try {
+          const res = await M.api('/api/reviews', {
+            method: 'POST',
+            body: {
+              menu_item_id: currentDish.id,
+              author_name: document.getElementById('rev-name').value.trim(),
+              rating,
+              title: document.getElementById('rev-title').value.trim(),
+              comment: document.getElementById('rev-comment').value.trim()
+            }
+          });
+          M.toast(res.message);
+          document.getElementById('rev-title').value = '';
+          document.getElementById('rev-comment').value = '';
+          loadDish();
+        } catch (err) {
+          M.toast(err.message, 'error');
+        }
+      });
+
+      document.addEventListener('mochizza:ready', loadDish, { once: true });
+      if (M.state.initialized) loadDish();
+    })();
+  </script>
+</body>
+</html>

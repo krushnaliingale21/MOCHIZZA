@@ -1,0 +1,64 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <link rel="icon" type="image/svg+xml" href="/images/logo-icon.svg">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,500;9..144,600;9..144,700&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="/css/styles.css">
+  <!-- SEO_HEAD -->
+</head>
+<body>
+  <header id="site-header"></header>
+
+  <main class="mx-auto max-w-6xl px-4 sm:px-6 lg:px-8 py-10 sm:py-14">
+    <div class="text-center max-w-2xl mx-auto mb-12">
+      <span class="section-eyebrow">Exclusive Savings</span>
+      <h1 class="section-title mt-2">Offers &amp; Promo Codes</h1>
+      <p class="mt-3 text-sm sm:text-base text-umber">Click any coupon code to copy and apply it in your bag during checkout.</p>
+    </div>
+    <div id="offers-grid" class="grid grid-cols-1 md:grid-cols-2 gap-6"></div>
+  </main>
+
+  <footer id="site-footer"></footer>
+
+  <script src="/js/app.js"></script>
+  <script>
+    (async function () {
+      const M = window.Mochizza;
+      async function load() {
+        const data = await M.api('/api/offers');
+        const grid = document.getElementById('offers-grid');
+        if (!data.offers.length) {
+          grid.innerHTML = `<div class="md:col-span-2 card-surface p-12 text-center text-umber">No active offers right now. Check back soon!</div>`;
+          return;
+        }
+        grid.innerHTML = data.offers.map((o) => `
+          <article class="card-surface p-6 sm:p-8 flex flex-col justify-between relative overflow-hidden group">
+            <div class="absolute -right-8 -top-8 w-28 h-28 rounded-full bg-terracotta/10 group-hover:bg-terracotta/20 transition-colors"></div>
+            <div class="relative">
+              <span class="pill-badge bg-terracotta/10 text-terracotta dark:text-gold">
+                ${o.discount_type === 'percent' ? `${o.discount_value}% OFF` : `${M.money(o.discount_value)} OFF`}
+              </span>
+              <h2 class="font-display text-2xl font-semibold text-espresso dark:text-white mt-3">${M.escapeHtml(o.title)}</h2>
+              <p class="mt-2 text-sm text-umber dark:text-[#C4B9AC]">${M.escapeHtml(o.description)}</p>
+              <p class="mt-3 text-xs text-umber">Min order: <strong>${M.money(o.min_order)}</strong>${o.max_discount > 0 && o.discount_type === 'percent' ? ` · Max savings: <strong>${M.money(o.max_discount)}</strong>` : ''}${o.expires_at ? ` · Valid until <strong>${M.escapeHtml(o.expires_at)}</strong>` : ''}</p>
+            </div>
+            <div class="relative mt-6 flex items-center gap-3">
+              <button type="button" onclick="navigator.clipboard?.writeText('${M.escapeHtml(o.code)}'); sessionStorage.setItem('mochizza_coupon','${M.escapeHtml(o.code)}'); window.Mochizza.toast('Copied & saved ${M.escapeHtml(o.code)} for checkout!')"
+                      class="flex-1 rounded-2xl border-2 border-dashed border-terracotta/50 bg-parchment/50 dark:bg-obsidian py-3 font-mono text-base font-bold tracking-widest text-terracotta dark:text-gold hover:bg-terracotta/10 transition-colors">
+                ${M.escapeHtml(o.code)}
+              </button>
+              <a href="/menu" class="btn-primary !py-3 !px-5 !text-xs shrink-0">Order Now</a>
+            </div>
+          </article>
+        `).join('');
+      }
+      document.addEventListener('mochizza:ready', load, { once: true });
+      if (M.state.initialized) load();
+    })();
+  </script>
+</body>
+</html>

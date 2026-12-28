@@ -1,0 +1,89 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <link rel="icon" type="image/svg+xml" href="/images/logo-icon.svg">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,500;9..144,600;9..144,700&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="/css/styles.css">
+  <!-- SEO_HEAD -->
+</head>
+<body>
+  <header id="site-header"></header>
+
+  <main class="mx-auto max-w-5xl px-4 sm:px-6 lg:px-8 py-10 sm:py-14">
+    <div class="flex flex-col sm:flex-row sm:items-end justify-between gap-4 mb-8">
+      <div>
+        <span class="section-eyebrow">Your Culinary Log</span>
+        <h1 class="section-title mt-2">Order History</h1>
+      </div>
+      <a href="/track" class="btn-secondary !py-2.5 !px-5 !text-xs">Track by Order #</a>
+    </div>
+
+    <div id="orders-root" class="space-y-4">
+      <div class="skeleton rounded-3xl h-36"></div>
+      <div class="skeleton rounded-3xl h-36"></div>
+    </div>
+  </main>
+
+  <footer id="site-footer"></footer>
+
+  <script src="/js/app.js"></script>
+  <script>
+    (function () {
+      const M = window.Mochizza;
+      async function loadOrders() {
+        const root = document.getElementById('orders-root');
+        if (!M.state.user) {
+          root.innerHTML = `<div class="card-surface p-12 text-center"><h2 class="font-display text-2xl font-semibold">Sign in to view your order history</h2><p class="text-sm text-umber mt-2">Track active wood-fired deliveries and reorder past favorites in one tap.</p><a href="/login?next=/orders" class="btn-primary mt-6">Sign In</a></div>`;
+          return;
+        }
+        try {
+          const data = await M.api('/api/orders/my');
+          const orders = data.orders || [];
+          if (!orders.length) {
+            root.innerHTML = `<div class="card-surface p-12 text-center"><h2 class="font-display text-2xl font-semibold">No orders yet</h2><p class="text-sm text-umber mt-2">Your first wood-fired pizza awaits!</p><a href="/menu" class="btn-primary mt-6">Explore Menu</a></div>`;
+            return;
+          }
+          root.innerHTML = orders.map((o) => `
+            <article class="card-surface p-5 sm:p-6">
+              <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3 border-b border-espresso/10 dark:border-white/10 pb-4">
+                <div>
+                  <div class="flex flex-wrap items-center gap-2">
+                    <span class="font-mono font-bold text-base text-espresso dark:text-white">${M.escapeHtml(o.order_number)}</span>
+                    ${M.statusBadge(o.order_status)}
+                    ${M.statusBadge(o.payment_status)}
+                  </div>
+                  <p class="text-xs text-umber mt-1">${String(o.created_at || '').slice(0, 16)} · ${o.payment_method === 'online' ? 'Online Payment' : 'Cash on Delivery'}</p>
+                </div>
+                <span class="font-display text-2xl font-bold text-espresso dark:text-white">${M.money(o.total)}</span>
+              </div>
+              <div class="mt-4 flex flex-wrap gap-2">
+                ${(o.items || []).map((i) => `<span class="inline-flex items-center gap-1.5 rounded-full bg-parchment/80 dark:bg-white/5 px-3 py-1 text-xs font-medium">${i.quantity}× ${M.escapeHtml(i.item_name)}</span>`).join('')}
+              </div>
+              <div class="mt-5 flex flex-wrap gap-2.5">
+                <a href="/track/${encodeURIComponent(o.order_number)}" class="btn-primary !py-2 !px-4 !text-xs">Track Live</a>
+                <button type="button" onclick='window.reorderItems(${JSON.stringify((o.items || []).map((i) => ({ id: i.menu_item_id, name: i.item_name, price: i.unit_price, image_url: i.item_image, qty: i.quantity })))})' class="btn-secondary !py-2 !px-4 !text-xs">Reorder</button>
+              </div>
+            </article>
+          `).join('');
+        } catch (err) {
+          root.innerHTML = `<div class="card-surface p-8 text-center text-rose-600">${M.escapeHtml(err.message)}</div>`;
+        }
+      }
+
+      window.reorderItems = async function (items) {
+        for (const i of items) {
+          if (i.id) await M.addToCart(i, i.qty || 1, false);
+        }
+        M.openCartDrawer();
+      };
+
+      document.addEventListener('mochizza:ready', loadOrders, { once: true });
+      if (M.state.initialized) loadOrders();
+    })();
+  </script>
+</body>
+</html>

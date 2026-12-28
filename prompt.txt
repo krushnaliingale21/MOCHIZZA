@@ -1,0 +1,37 @@
+web application type: Restaurant Food Ordering Web App
+
+tech stack:
+FE: html, tailwind Css,JS
+BE: Node Js, SQLite DB
+
+use best UI/UX with  animation. make it mobile friendly........
+
+important: web application should be versal deployable
+brand name : MOCHIZZA (Create a unique, premium restaurant logo).
+web theme: by default light (toggle Light/ Dark)
+
+users (actors):
+1.Registration, Login and Logout.
+2.OTP Verification.
+3.Forgot and Reset Password.
+4.Profile Management.
+5.Food Menu with Categories.
+6.Food Search and Filters.
+7.Shopping Cart and Wishlist.
+8.Online Payment and Cash on Delivery.
+9.Order History and Live Tracking.
+10.Table Reservation.
+11.Reviews and Ratings.
+
+Admin Control/ Responisibilites:
+1.Admin Login (admin@gmail.com).
+2.Add, Edit and Delete Food Items.
+3.Manage Food Prices, Categories and Images.
+4.Manage Offers and Discounts.
+5.Manage Orders and Customers.
+6.Manage Table Reservations.
+7.Manage Customer Reviews.
+8.Sales and Revenue Dashboard.
+
+SEO 
+Meta Title, Description and Keywords.Sitemap.xml and Robots.txt.SEO-friendly URLs.Google and Bing Indexing Support.Restaurant Structured Data.Image Alt Tags.Fast Loading and Mobile Optimization.

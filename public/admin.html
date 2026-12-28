@@ -1,0 +1,627 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <link rel="icon" type="image/svg+xml" href="/images/logo-icon.svg">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,500;9..144,600;9..144,700&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="/css/styles.css">
+  <!-- SEO_HEAD -->
+</head>
+<body data-hide-mobile-bar="true">
+  <header id="site-header"></header>
+
+  <main class="mx-auto max-w-[1440px] px-4 sm:px-6 lg:px-8 py-8">
+    <!-- Admin Login Gate -->
+    <div id="admin-gate" class="hidden max-w-md mx-auto card-surface p-8 text-center my-12">
+      <img src="/images/logo-icon.svg" alt="MOCHIZZA Admin" class="w-14 h-14 mx-auto rounded-2xl mb-4">
+      <h1 class="font-display text-3xl font-semibold text-espresso dark:text-white">Admin Console</h1>
+      <p class="text-sm text-umber mt-1">Sign in with your administrator credentials (<code>admin@gmail.com</code>).</p>
+      <form id="admin-login-form" class="mt-6 space-y-3 text-left">
+        <input id="a-email" type="email" value="admin@gmail.com" required placeholder="Admin Email" class="input-field">
+        <input id="a-pass" type="password" required placeholder="Password" class="input-field">
+        <button type="submit" class="btn-primary w-full !py-3">Enter Console</button>
+      </form>
+      <p class="text-xs text-umber mt-4">Default demo password: <code>Admin@123</code></p>
+    </div>
+
+    <!-- Authenticated Console -->
+    <div id="admin-shell" class="hidden space-y-6">
+      <div class="flex flex-col md:flex-row md:items-center justify-between gap-4">
+        <div>
+          <span class="section-eyebrow">MOCHIZZA Operations</span>
+          <h1 class="font-display text-3xl sm:text-4xl font-semibold text-espresso dark:text-white mt-1">Restaurant Command Center</h1>
+        </div>
+        <div class="flex items-center gap-2 overflow-x-auto no-scrollbar pb-1" id="admin-tabs">
+          <button type="button" data-tab="dashboard" class="tab-pill active">Dashboard</button>
+          <button type="button" data-tab="menu" class="tab-pill">Menu Items</button>
+          <button type="button" data-tab="categories" class="tab-pill">Categories</button>
+          <button type="button" data-tab="offers" class="tab-pill">Offers</button>
+          <button type="button" data-tab="orders" class="tab-pill">Orders</button>
+          <button type="button" data-tab="customers" class="tab-pill">Customers</button>
+          <button type="button" data-tab="reservations" class="tab-pill">Reservations</button>
+          <button type="button" data-tab="reviews" class="tab-pill">Reviews</button>
+        </div>
+      </div>
+
+      <section id="tab-dashboard" class="space-y-6"></section>
+      <section id="tab-menu" class="hidden space-y-5"></section>
+      <section id="tab-categories" class="hidden space-y-5"></section>
+      <section id="tab-offers" class="hidden space-y-5"></section>
+      <section id="tab-orders" class="hidden space-y-5"></section>
+      <section id="tab-customers" class="hidden space-y-5"></section>
+      <section id="tab-reservations" class="hidden space-y-5"></section>
+      <section id="tab-reviews" class="hidden space-y-5"></section>
+    </div>
+  </main>
+
+  <!-- Generic Modal -->
+  <div id="admin-modal" class="hidden fixed inset-0 z-[80] flex items-center justify-center p-4">
+    <div onclick="window.AdminUI.closeModal()" class="absolute inset-0 bg-black/55 backdrop-blur-sm"></div>
+    <div class="relative w-full max-w-2xl max-h-[90vh] overflow-y-auto card-surface p-6 sm:p-7 shadow-elevated animate-scale-in">
+      <div class="flex items-center justify-between mb-5">
+        <h2 id="modal-title" class="font-display text-2xl font-semibold text-espresso dark:text-white">Edit</h2>
+        <button type="button" onclick="window.AdminUI.closeModal()" class="p-2 rounded-full hover:bg-parchment dark:hover:bg-white/10" aria-label="Close">✕</button>
+      </div>
+      <div id="modal-body"></div>
+    </div>
+  </div>
+
+  <script src="/js/app.js"></script>
+  <script>
+    (function () {
+      const M = window.Mochizza;
+      let categories = [];
+      let activeTab = 'dashboard';
+
+      const PRESET_IMAGES = [
+        '/images/hero-pizza.jpg',
+        '/images/dish-truffle.jpg',
+        '/images/dish-mochi-pizza.jpg',
+        '/images/dish-pasta.jpg',
+        '/images/dish-mochi-dessert.jpg',
+        '/images/restaurant-interior.jpg'
+      ];
+
+      function openModal(title, html) {
+        document.getElementById('modal-title').textContent = title;
+        document.getElementById('modal-body').innerHTML = html;
+        document.getElementById('admin-modal').classList.remove('hidden');
+      }
+      function closeModal() {
+        document.getElementById('admin-modal').classList.add('hidden');
+      }
+
+      function switchTab(tab) {
+        activeTab = tab;
+        document.querySelectorAll('#admin-tabs button').forEach((b) => b.classList.toggle('active', b.dataset.tab === tab));
+        ['dashboard', 'menu', 'categories', 'offers', 'orders', 'customers', 'reservations', 'reviews'].forEach((t) => {
+          document.getElementById(`tab-${t}`).classList.toggle('hidden', t !== tab);
+        });
+        loadTab(tab);
+      }
+
+      async function loadTab(tab) {
+        if (tab === 'dashboard') await loadDashboard();
+        if (tab === 'menu') await loadMenu();
+        if (tab === 'categories') await loadCategories();
+        if (tab === 'offers') await loadOffers();
+        if (tab === 'orders') await loadOrders();
+        if (tab === 'customers') await loadCustomers();
+        if (tab === 'reservations') await loadReservations();
+        if (tab === 'reviews') await loadReviews();
+      }
+
+      // 1. DASHBOARD
+      async function loadDashboard() {
+        const d = await M.api('/api/admin/dashboard');
+        const k = d.kpis;
+        const maxRev = Math.max(50, ...(d.revenueTrend || []).map((x) => Number(x.revenue || 0)));
+
+        document.getElementById('tab-dashboard').innerHTML = `
+          <div class="grid grid-cols-2 lg:grid-cols-4 gap-4">
+            <div class="card-surface p-5"><p class="text-xs font-semibold uppercase tracking-wider text-umber">Total Revenue</p><p class="font-display text-3xl font-bold text-espresso dark:text-white mt-1.5">${M.money(k.totalRevenue)}</p><p class="text-xs text-emerald-600 mt-1">Avg order ${M.money(k.avgOrderValue)}</p></div>
+            <div class="card-surface p-5"><p class="text-xs font-semibold uppercase tracking-wider text-umber">Total Orders</p><p class="font-display text-3xl font-bold text-espresso dark:text-white mt-1.5">${k.totalOrders}</p><p class="text-xs text-terracotta dark:text-gold mt-1">${k.activeOrders} live in kitchen</p></div>
+            <div class="card-surface p-5"><p class="text-xs font-semibold uppercase tracking-wider text-umber">Customers</p><p class="font-display text-3xl font-bold text-espresso dark:text-white mt-1.5">${k.totalCustomers}</p><p class="text-xs text-umber mt-1">${k.menuItems} menu dishes</p></div>
+            <div class="card-surface p-5"><p class="text-xs font-semibold uppercase tracking-wider text-umber">Reservations</p><p class="font-display text-3xl font-bold text-espresso dark:text-white mt-1.5">${k.activeReservations}</p><p class="text-xs text-gold mt-1">★ ${k.avgRating} (${k.reviewCount} reviews)</p></div>
+          </div>
+
+          <div class="grid grid-cols-1 lg:grid-cols-12 gap-6">
+            <div class="lg:col-span-8 card-surface p-6">
+              <div class="flex items-center justify-between mb-5">
+                <div><h2 class="font-display text-xl font-semibold text-espresso dark:text-white">Revenue Trend (Last 7 Days)</h2><p class="text-xs text-umber">Daily gross sales excluding cancelled orders</p></div>
+              </div>
+              <div class="grid grid-cols-7 gap-3 items-end h-52 pt-6">
+                ${(d.revenueTrend || []).map((day) => {
+                  const pct = Math.max(8, Math.round((Number(day.revenue) / maxRev) * 100));
+                  return `
+                    <div class="flex flex-col items-center gap-2 h-full justify-end group">
+                      <span class="text-[11px] font-bold text-espresso dark:text-white opacity-80 group-hover:opacity-100">${M.money(day.revenue)}</span>
+                      <div class="w-full max-w-[44px] rounded-t-xl bg-terracotta/85 group-hover:bg-terracotta transition-all duration-500" style="height:${pct}%"></div>
+                      <span class="text-[11px] font-semibold text-umber">${day.label}</span>
+                    </div>
+                  `;
+                }).join('')}
+              </div>
+            </div>
+
+            <div class="lg:col-span-4 card-surface p-6 space-y-5">
+              <div>
+                <h2 class="font-display text-xl font-semibold text-espresso dark:text-white mb-3">Payment Methods</h2>
+                <div class="space-y-2.5">
+                  ${(d.paymentSplit || []).map((p) => `
+                    <div class="flex items-center justify-between rounded-2xl bg-parchment/70 dark:bg-white/5 px-4 py-3 text-sm">
+                      <span class="font-semibold capitalize">${p.method === 'online' ? 'Online Payment' : 'Cash on Delivery'}</span>
+                      <span class="font-bold text-espresso dark:text-white">${M.money(p.revenue)} <span class="text-xs font-normal text-umber">(${p.count})</span></span>
+                    </div>
+                  `).join('') || '<p class="text-xs text-umber">No payment data yet.</p>'}
+                </div>
+              </div>
+              <div>
+                <h2 class="font-display text-xl font-semibold text-espresso dark:text-white mb-3">Order Status</h2>
+                <div class="flex flex-wrap gap-2">
+                  ${(d.statusBreakdown || []).map((s) => `<span class="inline-flex items-center gap-1.5 rounded-full bg-parchment dark:bg-white/5 px-3 py-1 text-xs font-semibold">${M.escapeHtml(s.status.replace(/_/g, ' '))}: <strong>${s.count}</strong></span>`).join('')}
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <div class="grid grid-cols-1 lg:grid-cols-2 gap-6">
+            <div class="card-surface p-6">
+              <h2 class="font-display text-xl font-semibold mb-4 text-espresso dark:text-white">Top Selling Dishes</h2>
+              <div class="space-y-3">
+                ${(d.topDishes || []).map((t) => `
+                  <div class="flex items-center justify-between gap-3">
+                    <div class="flex items-center gap-3 min-w-0">
+                      <img src="${M.escapeHtml(M.safeImg(t.item_image))}" alt="${M.escapeHtml(t.item_name)}" class="w-10 h-10 rounded-xl object-cover shrink-0">
+                      <div class="min-w-0"><p class="text-sm font-semibold truncate">${M.escapeHtml(t.item_name)}</p><p class="text-xs text-umber">${t.qty_sold} sold</p></div>
+                    </div>
+                    <span class="font-bold text-sm shrink-0">${M.money(t.revenue)}</span>
+                  </div>
+                `).join('') || '<p class="text-xs text-umber">No sales recorded yet.</p>'}
+              </div>
+            </div>
+            <div class="card-surface p-6">
+              <div class="flex items-center justify-between mb-4"><h2 class="font-display text-xl font-semibold text-espresso dark:text-white">Recent Orders</h2><button type="button" onclick="window.AdminUI.switchTab('orders')" class="text-xs font-semibold text-terracotta dark:text-gold hover:underline">Manage all →</button></div>
+              <div class="space-y-3">
+                ${(d.recentOrders || []).map((o) => `
+                  <div class="flex items-center justify-between gap-3 text-sm">
+                    <div><p class="font-mono font-bold text-xs">${M.escapeHtml(o.order_number)}</p><p class="text-xs text-umber">${M.escapeHtml(o.customer_name)}</p></div>
+                    <div class="flex items-center gap-2">${M.statusBadge(o.order_status)}<span class="font-bold">${M.money(o.total)}</span></div>
+                  </div>
+                `).join('')}
+              </div>
+            </div>
+          </div>
+        `;
+      }
+
+      // 2. MENU ITEMS
+      async function loadMenu() {
+        const [catRes, menuRes] = await Promise.all([M.api('/api/categories'), M.api('/api/admin/menu')]);
+        categories = catRes.categories || [];
+        const items = menuRes.items || [];
+        window.__adminMenu = items;
+
+        document.getElementById('tab-menu').innerHTML = `
+          <div class="flex flex-wrap items-center justify-between gap-3">
+            <p class="text-sm text-umber">${items.length} total dishes (including hidden items)</p>
+            <button type="button" onclick="window.AdminUI.openDishForm()" class="btn-primary !py-2.5 !px-5 !text-xs">+ Add New Dish</button>
+          </div>
+          <div class="card-surface overflow-x-auto">
+            <table class="w-full text-left text-sm min-w-[760px]">
+              <thead class="border-b border-espresso/10 dark:border-white/10 text-xs uppercase tracking-wider text-umber">
+                <tr><th class="p-4">Dish</th><th class="p-4">Category</th><th class="p-4">Price</th><th class="p-4">Dietary</th><th class="p-4">Status</th><th class="p-4 text-right">Actions</th></tr>
+              </thead>
+              <tbody class="divide-y divide-espresso/5 dark:divide-white/5">
+                ${items.map((item) => `
+                  <tr class="hover:bg-parchment/40 dark:hover:bg-white/[0.02]">
+                    <td class="p-4"><div class="flex items-center gap-3"><img src="${M.escapeHtml(M.safeImg(item.image_url))}" alt="${M.escapeHtml(item.name)}" class="w-12 h-12 rounded-xl object-cover shrink-0"><div><p class="font-semibold text-espresso dark:text-white">${M.escapeHtml(item.name)}</p><p class="text-[11px] text-umber">${item.is_bestseller ? '★ Bestseller ' : ''}${item.is_featured ? '• Featured' : ''}</p></div></div></td>
+                    <td class="p-4 text-xs text-umber">${M.escapeHtml(item.category_name || '')}</td>
+                    <td class="p-4 font-bold">${M.money(item.price)} ${item.original_price ? `<span class="text-[11px] text-umber line-through font-normal">${M.money(item.original_price)}</span>` : ''}</td>
+                    <td class="p-4">${M.dietaryBadge(item.dietary)}</td>
+                    <td class="p-4"><button type="button" onclick="window.AdminUI.toggleDishAvail(${item.id}, ${item.is_available ? 0 : 1})" class="pill-badge ${item.is_available ? 'bg-emerald-100 text-emerald-800 dark:bg-emerald-900/40 dark:text-emerald-300' : 'bg-rose-100 text-rose-800'}">${item.is_available ? 'Available' : 'Hidden'}</button></td>
+                    <td class="p-4 text-right whitespace-nowrap space-x-2">
+                      <button type="button" onclick="window.AdminUI.openDishForm(${item.id})" class="text-xs font-semibold text-terracotta dark:text-gold hover:underline">Edit</button>
+                      <button type="button" onclick="window.AdminUI.deleteDish(${item.id})" class="text-xs font-semibold text-rose-600 hover:underline">Delete</button>
+                    </td>
+                  </tr>
+                `).join('')}
+              </tbody>
+            </table>
+          </div>
+        `;
+      }
+
+      function openDishForm(id = null) {
+        const d = id ? (window.__adminMenu || []).find((x) => Number(x.id) === Number(id)) : null;
+        openModal(d ? `Edit ${d.name}` : 'Add New Menu Item', `
+          <form id="dish-form" class="space-y-4">
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+              <div><label class="text-xs font-semibold text-umber">Dish Name *</label><input id="dm-name" required value="${M.escapeHtml(d?.name || '')}" class="input-field mt-1"></div>
+              <div><label class="text-xs font-semibold text-umber">Category *</label><select id="dm-cat" class="input-field mt-1">${categories.map((c) => `<option value="${c.id}" ${Number(d?.category_id) === Number(c.id) ? 'selected' : ''}>${M.escapeHtml(c.name)}</option>`).join('')}</select></div>
+            </div>
+            <div class="grid grid-cols-3 gap-3">
+              <div><label class="text-xs font-semibold text-umber">Price (₹) *</label><input id="dm-price" type="number" step="1" min="1" required value="${d?.price || ''}" class="input-field mt-1"></div>
+              <div><label class="text-xs font-semibold text-umber">Original (₹)</label><input id="dm-orig" type="number" step="1" value="${d?.original_price || ''}" class="input-field mt-1"></div>
+              <div><label class="text-xs font-semibold text-umber">Calories</label><input id="dm-cal" type="number" value="${d?.calories || 480}" class="input-field mt-1"></div>
+            </div>
+            <div class="grid grid-cols-3 gap-3">
+              <div><label class="text-xs font-semibold text-umber">Dietary</label><select id="dm-diet" class="input-field mt-1"><option value="veg" ${d?.dietary === 'veg' ? 'selected' : ''}>Veg</option><option value="vegan" ${d?.dietary === 'vegan' ? 'selected' : ''}>Vegan</option><option value="gluten-free" ${d?.dietary === 'gluten-free' ? 'selected' : ''}>Gluten-Free</option><option value="non-veg" ${d?.dietary === 'non-veg' ? 'selected' : ''}>Non-Veg</option></select></div>
+              <div><label class="text-xs font-semibold text-umber">Spice</label><select id="dm-spice" class="input-field mt-1"><option value="none" ${d?.spice_level === 'none' ? 'selected' : ''}>None</option><option value="mild" ${d?.spice_level === 'mild' ? 'selected' : ''}>Mild</option><option value="medium" ${d?.spice_level === 'medium' ? 'selected' : ''}>Medium</option><option value="hot" ${d?.spice_level === 'hot' ? 'selected' : ''}>Hot</option></select></div>
+              <div><label class="text-xs font-semibold text-umber">Prep (min)</label><input id="dm-prep" type="number" value="${d?.prep_time || 15}" class="input-field mt-1"></div>
+            </div>
+            <div>
+              <label class="text-xs font-semibold text-umber">Image URL (or select preset below)</label>
+              <input id="dm-img" value="${M.escapeHtml(d?.image_url || PRESET_IMAGES[0])}" class="input-field mt-1">
+              <div class="flex gap-2 mt-2 overflow-x-auto">${PRESET_IMAGES.map((u) => `<button type="button" onclick="document.getElementById('dm-img').value='${u}'" class="shrink-0 w-12 h-12 rounded-xl overflow-hidden border-2 border-transparent hover:border-terracotta"><img src="${u}" class="w-full h-full object-cover"></button>`).join('')}</div>
+            </div>
+            <div><label class="text-xs font-semibold text-umber">Description</label><textarea id="dm-desc" rows="2" class="input-field mt-1">${M.escapeHtml(d?.description || '')}</textarea></div>
+            <div><label class="text-xs font-semibold text-umber">SEO Image Alt Text</label><input id="dm-alt" value="${M.escapeHtml(d?.image_alt || '')}" class="input-field mt-1"></div>
+            <div class="flex flex-wrap gap-5 text-sm">
+              <label class="flex items-center gap-2"><input id="dm-avail" type="checkbox" ${d?.is_available !== 0 ? 'checked' : ''} class="accent-terracotta"> Available</label>
+              <label class="flex items-center gap-2"><input id="dm-feat" type="checkbox" ${d?.is_featured ? 'checked' : ''} class="accent-terracotta"> Featured</label>
+              <label class="flex items-center gap-2"><input id="dm-best" type="checkbox" ${d?.is_bestseller ? 'checked' : ''} class="accent-terracotta"> Bestseller</label>
+            </div>
+            <div class="flex justify-end gap-2 pt-2">
+              <button type="button" onclick="window.AdminUI.closeModal()" class="btn-secondary !py-2.5 !px-5">Cancel</button>
+              <button type="submit" class="btn-primary !py-2.5 !px-6">${d ? 'Save Changes' : 'Create Dish'}</button>
+            </div>
+          </form>
+        `);
+        document.getElementById('dish-form').onsubmit = async (e) => {
+          e.preventDefault();
+          const body = {
+            name: document.getElementById('dm-name').value.trim(),
+            category_id: Number(document.getElementById('dm-cat').value),
+            price: Number(document.getElementById('dm-price').value),
+            original_price: document.getElementById('dm-orig').value ? Number(document.getElementById('dm-orig').value) : null,
+            calories: Number(document.getElementById('dm-cal').value || 450),
+            dietary: document.getElementById('dm-diet').value,
+            spice_level: document.getElementById('dm-spice').value,
+            prep_time: Number(document.getElementById('dm-prep').value || 15),
+            image_url: document.getElementById('dm-img').value.trim(),
+            image_alt: document.getElementById('dm-alt').value.trim(),
+            description: document.getElementById('dm-desc').value.trim(),
+            is_available: document.getElementById('dm-avail').checked,
+            is_featured: document.getElementById('dm-feat').checked,
+            is_bestseller: document.getElementById('dm-best').checked
+          };
+          try {
+            await M.api(d ? `/api/admin/menu/${d.id}` : '/api/admin/menu', { method: d ? 'PUT' : 'POST', body });
+            M.toast(d ? 'Dish updated!' : 'Dish created!');
+            closeModal();
+            loadMenu();
+          } catch (err) { M.toast(err.message, 'error'); }
+        };
+      }
+
+      async function toggleDishAvail(id, val) {
+        await M.api(`/api/admin/menu/${id}`, { method: 'PUT', body: { is_available: val } });
+        M.toast('Availability updated.');
+        loadMenu();
+      }
+      async function deleteDish(id) {
+        if (!confirm('Delete this dish permanently?')) return;
+        await M.api(`/api/admin/menu/${id}`, { method: 'DELETE' });
+        M.toast('Dish deleted.');
+        loadMenu();
+      }
+
+      // 3. CATEGORIES
+      async function loadCategories() {
+        const res = await M.api('/api/categories');
+        categories = res.categories || [];
+        document.getElementById('tab-categories').innerHTML = `
+          <div class="flex justify-end"><button type="button" onclick="window.AdminUI.openCatForm()" class="btn-primary !py-2.5 !px-5 !text-xs">+ New Category</button></div>
+          <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
+            ${categories.map((c) => `
+              <div class="card-surface p-4 flex items-center gap-4">
+                <img src="${M.escapeHtml(M.safeImg(c.image_url))}" alt="${M.escapeHtml(c.name)}" class="w-16 h-16 rounded-2xl object-cover shrink-0">
+                <div class="flex-1 min-w-0">
+                  <p class="font-display text-lg font-semibold truncate">${M.escapeHtml(c.name)}</p>
+                  <p class="text-xs text-umber">${c.item_count} dishes · Order ${c.sort_order}</p>
+                  <div class="mt-2 space-x-3 text-xs font-semibold">
+                    <button type="button" onclick="window.AdminUI.openCatForm(${c.id})" class="text-terracotta dark:text-gold hover:underline">Edit</button>
+                    <button type="button" onclick="window.AdminUI.deleteCat(${c.id})" class="text-rose-600 hover:underline">Delete</button>
+                  </div>
+                </div>
+              </div>
+            `).join('')}
+          </div>
+        `;
+      }
+      function openCatForm(id = null) {
+        const c = id ? categories.find((x) => Number(x.id) === Number(id)) : null;
+        openModal(c ? `Edit ${c.name}` : 'New Category', `
+          <form id="cat-form" class="space-y-4">
+            <input id="cf-name" required placeholder="Category Name" value="${M.escapeHtml(c?.name || '')}" class="input-field">
+            <input id="cf-img" placeholder="Image URL" value="${M.escapeHtml(c?.image_url || PRESET_IMAGES[0])}" class="input-field">
+            <textarea id="cf-desc" rows="2" placeholder="Description" class="input-field">${M.escapeHtml(c?.description || '')}</textarea>
+            <input id="cf-order" type="number" placeholder="Sort Order" value="${c?.sort_order ?? 10}" class="input-field">
+            <button type="submit" class="btn-primary w-full">${c ? 'Save Category' : 'Create Category'}</button>
+          </form>
+        `);
+        document.getElementById('cat-form').onsubmit = async (e) => {
+          e.preventDefault();
+          try {
+            await M.api(c ? `/api/admin/categories/${c.id}` : '/api/admin/categories', {
+              method: c ? 'PUT' : 'POST',
+              body: {
+                name: document.getElementById('cf-name').value.trim(),
+                image_url: document.getElementById('cf-img').value.trim(),
+                description: document.getElementById('cf-desc').value.trim(),
+                sort_order: Number(document.getElementById('cf-order').value || 10)
+              }
+            });
+            M.toast('Category saved.');
+            closeModal();
+            loadCategories();
+          } catch (err) { M.toast(err.message, 'error'); }
+        };
+      }
+      async function deleteCat(id) {
+        if (!confirm('Delete this category?')) return;
+        try {
+          await M.api(`/api/admin/categories/${id}`, { method: 'DELETE' });
+          M.toast('Category deleted.');
+          loadCategories();
+        } catch (err) { M.toast(err.message, 'error'); }
+      }
+
+      // 4. OFFERS
+      async function loadOffers() {
+        const res = await M.api('/api/admin/offers');
+        window.__adminOffers = res.offers || [];
+        document.getElementById('tab-offers').innerHTML = `
+          <div class="flex justify-end"><button type="button" onclick="window.AdminUI.openOfferForm()" class="btn-primary !py-2.5 !px-5 !text-xs">+ Create Offer</button></div>
+          <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+            ${window.__adminOffers.map((o) => `
+              <div class="card-surface p-5 flex flex-col justify-between gap-3">
+                <div>
+                  <div class="flex items-center justify-between"><span class="font-mono font-bold text-lg text-terracotta dark:text-gold">${M.escapeHtml(o.code)}</span><span class="pill-badge ${o.is_active ? 'bg-emerald-100 text-emerald-800' : 'bg-rose-100 text-rose-800'}">${o.is_active ? 'Active' : 'Paused'}</span></div>
+                  <p class="font-display text-xl font-semibold mt-1">${M.escapeHtml(o.title)}</p>
+                  <p class="text-xs text-umber mt-1">${o.discount_type === 'percent' ? `${o.discount_value}% off` : `${M.money(o.discount_value)} off`} · Min ${M.money(o.min_order)} · Used ${o.used_count}/${o.usage_limit}</p>
+                </div>
+                <div class="flex gap-4 text-xs font-semibold">
+                  <button type="button" onclick="window.AdminUI.toggleOffer(${o.id}, ${o.is_active ? 0 : 1})" class="text-espresso dark:text-white hover:underline">${o.is_active ? 'Pause' : 'Activate'}</button>
+                  <button type="button" onclick="window.AdminUI.deleteOffer(${o.id})" class="text-rose-600 hover:underline">Delete</button>
+                </div>
+              </div>
+            `).join('')}
+          </div>
+        `;
+      }
+      function openOfferForm() {
+        openModal('Create Offer / Promo Code', `
+          <form id="offer-form" class="space-y-4">
+            <div class="grid grid-cols-2 gap-3">
+              <input id="of-code" required placeholder="Code (e.g. SAVE25)" class="input-field uppercase font-mono">
+              <select id="of-type" class="input-field"><option value="percent">Percent (%)</option><option value="fixed">Fixed (₹)</option></select>
+            </div>
+            <input id="of-title" required placeholder="Offer Title" class="input-field">
+            <textarea id="of-desc" rows="2" placeholder="Description" class="input-field"></textarea>
+            <div class="grid grid-cols-3 gap-3">
+              <input id="of-val" type="number" step="0.01" required placeholder="Value" class="input-field">
+              <input id="of-min" type="number" step="1" placeholder="Min Order ₹" value="599" class="input-field">
+              <input id="of-max" type="number" step="1" placeholder="Max Save ₹" value="400" class="input-field">
+            </div>
+            <input id="of-exp" type="date" value="2027-12-31" class="input-field">
+            <button type="submit" class="btn-primary w-full">Save Offer</button>
+          </form>
+        `);
+        document.getElementById('offer-form').onsubmit = async (e) => {
+          e.preventDefault();
+          try {
+            await M.api('/api/admin/offers', {
+              method: 'POST',
+              body: {
+                code: document.getElementById('of-code').value.trim(),
+                discount_type: document.getElementById('of-type').value,
+                title: document.getElementById('of-title').value.trim(),
+                description: document.getElementById('of-desc').value.trim(),
+                discount_value: Number(document.getElementById('of-val').value),
+                min_order: Number(document.getElementById('of-min').value || 0),
+                max_discount: Number(document.getElementById('of-max').value || 0),
+                expires_at: document.getElementById('of-exp').value
+              }
+            });
+            M.toast('Offer created.');
+            closeModal();
+            loadOffers();
+          } catch (err) { M.toast(err.message, 'error'); }
+        };
+      }
+      async function toggleOffer(id, val) {
+        await M.api(`/api/admin/offers/${id}`, { method: 'PUT', body: { is_active: val } });
+        M.toast('Offer status updated.');
+        loadOffers();
+      }
+      async function deleteOffer(id) {
+        if (!confirm('Delete offer?')) return;
+        await M.api(`/api/admin/offers/${id}`, { method: 'DELETE' });
+        M.toast('Offer deleted.');
+        loadOffers();
+      }
+
+      // 5. ORDERS
+      async function loadOrders() {
+        const res = await M.api('/api/admin/orders');
+        const orders = res.orders || [];
+        const statuses = ['placed', 'confirmed', 'preparing', 'out_for_delivery', 'delivered', 'cancelled'];
+        document.getElementById('tab-orders').innerHTML = `
+          <div class="card-surface overflow-x-auto">
+            <table class="w-full text-left text-sm min-w-[880px]">
+              <thead class="border-b border-espresso/10 dark:border-white/10 text-xs uppercase tracking-wider text-umber">
+                <tr><th class="p-4">Order</th><th class="p-4">Customer</th><th class="p-4">Items</th><th class="p-4">Total</th><th class="p-4">Payment</th><th class="p-4">Live Status</th></tr>
+              </thead>
+              <tbody class="divide-y divide-espresso/5 dark:divide-white/5">
+                ${orders.map((o) => `
+                  <tr>
+                    <td class="p-4"><a href="/track/${encodeURIComponent(o.order_number)}" target="_blank" class="font-mono font-bold text-terracotta dark:text-gold hover:underline">${M.escapeHtml(o.order_number)}</a><div class="text-[11px] text-umber">${String(o.created_at || '').slice(0, 16)}</div></td>
+                    <td class="p-4"><p class="font-semibold">${M.escapeHtml(o.customer_name)}</p><p class="text-[11px] text-umber">${M.escapeHtml(o.customer_phone)}</p></td>
+                    <td class="p-4 text-xs text-umber max-w-[200px]">${(o.items || []).map((i) => `${i.quantity}× ${M.escapeHtml(i.item_name)}`).join(', ')}</td>
+                    <td class="p-4 font-bold">${M.money(o.total)}</td>
+                    <td class="p-4">${M.statusBadge(o.payment_status)}<div class="text-[10px] uppercase text-umber mt-1">${o.payment_method}</div></td>
+                    <td class="p-4">
+                      <select onchange="window.AdminUI.updateOrderStatus(${o.id}, this.value)" class="input-field !py-1.5 !px-3 !text-xs w-40">
+                        ${statuses.map((s) => `<option value="${s}" ${o.order_status === s ? 'selected' : ''}>${s.replace(/_/g, ' ')}</option>`).join('')}
+                      </select>
+                    </td>
+                  </tr>
+                `).join('')}
+              </tbody>
+            </table>
+          </div>
+        `;
+      }
+      async function updateOrderStatus(id, status) {
+        await M.api(`/api/admin/orders/${id}`, { method: 'PUT', body: { order_status: status } });
+        M.toast(`Order status updated to ${status.replace(/_/g, ' ')}.`);
+      }
+
+      // 6. CUSTOMERS
+      async function loadCustomers() {
+        const res = await M.api('/api/admin/customers');
+        document.getElementById('tab-customers').innerHTML = `
+          <div class="card-surface overflow-x-auto">
+            <table class="w-full text-left text-sm min-w-[700px]">
+              <thead class="border-b border-espresso/10 dark:border-white/10 text-xs uppercase tracking-wider text-umber">
+                <tr><th class="p-4">Customer</th><th class="p-4">Contact</th><th class="p-4">Orders</th><th class="p-4">Total Spent</th><th class="p-4">Status</th><th class="p-4 text-right">Action</th></tr>
+              </thead>
+              <tbody class="divide-y divide-espresso/5 dark:divide-white/5">
+                ${(res.customers || []).map((c) => `
+                  <tr>
+                    <td class="p-4"><div class="flex items-center gap-3"><span class="w-8 h-8 rounded-full text-white text-xs font-bold flex items-center justify-center" style="background:${M.escapeHtml(c.avatar_color || '#C2410C')}">${M.initials(c.name)}</span><span class="font-semibold">${M.escapeHtml(c.name)}</span></div></td>
+                    <td class="p-4 text-xs text-umber">${M.escapeHtml(c.email)}<br>${M.escapeHtml(c.phone || '')}</td>
+                    <td class="p-4 font-semibold">${c.order_count}</td>
+                    <td class="p-4 font-bold">${M.money(c.total_spent)}</td>
+                    <td class="p-4">${c.is_active ? `<span class="pill-badge bg-emerald-100 text-emerald-800">Active</span>` : `<span class="pill-badge bg-rose-100 text-rose-800">Suspended</span>`}</td>
+                    <td class="p-4 text-right"><button type="button" onclick="window.AdminUI.toggleCustomer(${c.id}, ${c.is_active ? 0 : 1})" class="text-xs font-semibold ${c.is_active ? 'text-rose-600' : 'text-emerald-600'} hover:underline">${c.is_active ? 'Suspend' : 'Activate'}</button></td>
+                  </tr>
+                `).join('')}
+              </tbody>
+            </table>
+          </div>
+        `;
+      }
+      async function toggleCustomer(id, active) {
+        await M.api(`/api/admin/customers/${id}`, { method: 'PUT', body: { is_active: active } });
+        M.toast('Customer updated.');
+        loadCustomers();
+      }
+
+      // 7. RESERVATIONS
+      async function loadReservations() {
+        const res = await M.api('/api/admin/reservations');
+        const st = ['pending', 'confirmed', 'seated', 'completed', 'cancelled'];
+        document.getElementById('tab-reservations').innerHTML = `
+          <div class="card-surface overflow-x-auto">
+            <table class="w-full text-left text-sm min-w-[820px]">
+              <thead class="border-b border-espresso/10 dark:border-white/10 text-xs uppercase tracking-wider text-umber">
+                <tr><th class="p-4">Code</th><th class="p-4">Guest</th><th class="p-4">Date &amp; Time</th><th class="p-4">Party</th><th class="p-4">Table #</th><th class="p-4">Status</th></tr>
+              </thead>
+              <tbody class="divide-y divide-espresso/5 dark:divide-white/5">
+                ${(res.reservations || []).map((r) => `
+                  <tr>
+                    <td class="p-4 font-mono font-bold text-xs">${M.escapeHtml(r.reservation_code)}</td>
+                    <td class="p-4"><p class="font-semibold">${M.escapeHtml(r.guest_name)}</p><p class="text-[11px] text-umber">${M.escapeHtml(r.guest_phone)}</p></td>
+                    <td class="p-4 text-xs">${M.escapeHtml(r.reservation_date)} · ${M.escapeHtml(r.reservation_time)}</td>
+                    <td class="p-4 text-xs">${r.party_size} · ${M.escapeHtml(r.seating_zone)}</td>
+                    <td class="p-4"><input type="text" value="${M.escapeHtml(r.table_number || '')}" placeholder="e.g. C-04" onblur="window.AdminUI.saveResv(${r.id}, this.value, null)" class="input-field !py-1 !px-2 !text-xs w-20"></td>
+                    <td class="p-4"><select onchange="window.AdminUI.saveResv(${r.id}, null, this.value)" class="input-field !py-1.5 !px-3 !text-xs w-32">${st.map((s) => `<option value="${s}" ${r.status === s ? 'selected' : ''}>${s}</option>`).join('')}</select></td>
+                  </tr>
+                `).join('')}
+              </tbody>
+            </table>
+          </div>
+        `;
+      }
+      async function saveResv(id, tableNumber, status) {
+        const body = {};
+        if (tableNumber !== null) body.table_number = tableNumber;
+        if (status !== null) body.status = status;
+        await M.api(`/api/admin/reservations/${id}`, { method: 'PUT', body });
+        M.toast('Reservation updated.');
+      }
+
+      // 8. REVIEWS
+      async function loadReviews() {
+        const res = await M.api('/api/admin/reviews');
+        document.getElementById('tab-reviews').innerHTML = `
+          <div class="space-y-4">
+            ${(res.reviews || []).map((r) => `
+              <div class="card-surface p-5 space-y-3">
+                <div class="flex flex-wrap items-center justify-between gap-2">
+                  <div>
+                    <p class="font-bold text-espresso dark:text-white">${M.escapeHtml(r.author_name)} <span class="text-xs font-normal text-umber">${r.dish_name ? `on ${M.escapeHtml(r.dish_name)}` : ''}</span></p>
+                    <div class="mt-1">${M.stars(r.rating)}</div>
+                  </div>
+                  <div class="flex items-center gap-3 text-xs font-semibold">
+                    <button type="button" onclick="window.AdminUI.updateReview(${r.id}, { is_approved: ${r.is_approved ? 0 : 1} })" class="${r.is_approved ? 'text-emerald-600' : 'text-amber-600'} hover:underline">${r.is_approved ? 'Approved' : 'Hidden'}</button>
+                    <button type="button" onclick="window.AdminUI.updateReview(${r.id}, { is_featured: ${r.is_featured ? 0 : 1} })" class="text-terracotta dark:text-gold hover:underline">${r.is_featured ? '★ Featured' : 'Feature'}</button>
+                    <button type="button" onclick="window.AdminUI.deleteReview(${r.id})" class="text-rose-600 hover:underline">Delete</button>
+                  </div>
+                </div>
+                <p class="text-sm text-umber dark:text-[#C4B9AC]">${M.escapeHtml(r.comment)}</p>
+                <div class="flex gap-2">
+                  <input id="rep-${r.id}" value="${M.escapeHtml(r.admin_reply || '')}" placeholder="Write official MOCHIZZA reply…" class="input-field !py-2 !text-xs">
+                  <button type="button" onclick="window.AdminUI.updateReview(${r.id}, { admin_reply: document.getElementById('rep-${r.id}').value })" class="btn-secondary !py-2 !px-4 !text-xs shrink-0">Reply</button>
+                </div>
+              </div>
+            `).join('')}
+          </div>
+        `;
+      }
+      async function updateReview(id, body) {
+        await M.api(`/api/admin/reviews/${id}`, { method: 'PUT', body });
+        M.toast('Review updated.');
+        loadReviews();
+      }
+      async function deleteReview(id) {
+        if (!confirm('Delete this review?')) return;
+        await M.api(`/api/admin/reviews/${id}`, { method: 'DELETE' });
+        M.toast('Review deleted.');
+        loadReviews();
+      }
+
+      document.querySelectorAll('#admin-tabs button').forEach((b) => b.addEventListener('click', () => switchTab(b.dataset.tab)));
+
+      document.getElementById('admin-login-form').addEventListener('submit', async (e) => {
+        e.preventDefault();
+        try {
+          const res = await M.api('/api/auth/login', {
+            method: 'POST',
+            body: { email: document.getElementById('a-email').value.trim(), password: document.getElementById('a-pass').value }
+          });
+          if (res.user.role !== 'admin') {
+            M.toast('This account does not have administrator privileges.', 'error');
+            return;
+          }
+          window.location.reload();
+        } catch (err) {
+          M.toast(err.message, 'error');
+        }
+      });
+
+      function boot() {
+        if (!M.state.user || M.state.user.role !== 'admin') {
+          document.getElementById('admin-gate').classList.remove('hidden');
+          document.getElementById('admin-shell').classList.add('hidden');
+          return;
+        }
+        document.getElementById('admin-gate').classList.add('hidden');
+        document.getElementById('admin-shell').classList.remove('hidden');
+        loadTab(activeTab);
+      }
+
+      window.AdminUI = { switchTab, openModal, closeModal, openDishForm, toggleDishAvail, deleteDish, openCatForm, deleteCat, openOfferForm, toggleOffer, deleteOffer, updateOrderStatus, toggleCustomer, saveResv, updateReview, deleteReview };
+
+      document.addEventListener('mochizza:ready', boot, { once: true });
+      if (M.state.initialized) boot();
+    })();
+  </script>
+</body>
+</html>
